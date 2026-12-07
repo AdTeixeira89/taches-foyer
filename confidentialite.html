@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#6c4cf1">
+<title>Family Play : politique de confidentialité</title>
+<style>:root{--bg:#f6f5fd;--card:#fff;--ink:#1c1b2e;--muted:#5d5a78;--line:#e3e0f5;--primary:#6c4cf1}@media (prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1a2029;--ink:#e8ecf1;--muted:#a3adbb;--line:#2a323d;--primary:#9db8ff}}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}main{max-width:720px;margin:0 auto;padding:20px 16px 48px}h1{font-size:26px;margin:8px 0 4px}h2{font-size:19px;margin:28px 0 6px}p,li{color:var(--ink)}.muted{color:var(--muted);font-size:14px}ul{padding-left:22px}a{color:var(--primary)}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 18px;margin:14px 0}.todo{background:#fff4d6;color:#4a3a00;padding:2px 6px;border-radius:6px}table{border-collapse:collapse;width:100%;font-size:15px}td,th{border-top:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}</style>
+</head>
+<body>
+<main>
+<p><a href="./">← Retour à Family Play</a></p>
+<h1>Politique de confidentialité</h1>
+<p class="muted">Application Family Play · dernière mise à jour : 7 décembre 2026</p>
+
+<div class="card">
+<p><b>En bref.</b> Family Play sert à organiser la vie d'une famille (tâches, calendrier, points, courses, repas). Elle ne contient <b>aucune publicité</b>, aucun outil de mesure d'audience ni de suivi, et nous ne vendons ni ne partageons vos données. Elle ne demande ni nom complet, ni adresse e-mail, ni numéro de téléphone, ni position.</p>
+</div>
+
+<h2>Qui est responsable ?</h2>
+<p>Éditeur : <span class="todo">[nom de l'éditeur à renseigner]</span><br>
+Contact : <span class="todo">[adresse e-mail de contact à renseigner]</span></p>
+
+<h2>Quelles données sont enregistrées ?</h2>
+<table>
+<tr><th>Donnée</th><th>Pourquoi</th><th>Où</th></tr>
+<tr><td>Ce que votre famille saisit : prénoms (ou surnoms) et avatars, tâches, événements du calendrier, points, défis, listes de courses, repas, réglages</td><td>Faire fonctionner l'application et la partager entre les membres du foyer</td><td>Base Cloud Firestore (Google Firebase), rangée sous le code du foyer</td></tr>
+<tr><td>Codes personnels des membres (6 caractères)</td><td>Relier un téléphone à un profil</td><td>Même base, dans les réglages du foyer</td></tr>
+<tr><td>Identifiant anonyme de connexion</td><td>Se connecter à la base sans compte, sans nom ni e-mail</td><td>Firebase Authentication</td></tr>
+<tr><td>Jeton de notification et profil choisi sur l'appareil (uniquement si vous activez les notifications)</td><td>Envoyer les notifications (tâche ajoutée, rappel, événement…)</td><td>Cloud Firestore et Firebase Cloud Messaging</td></tr>
+<tr><td>Préférences de l'appareil : code du foyer, profil, sons, affichage</td><td>Retrouver votre foyer à chaque ouverture</td><td>Sur votre appareil seulement (stockage local du navigateur)</td></tr>
+</table>
+
+<h2>Avec qui sont-elles partagées ?</h2>
+<ul>
+<li><b>Les membres du foyer</b> : toute personne qui connaît le code du foyer (12 caractères) peut voir et modifier les données du foyer. Gardez ce code privé. Les codes personnels relient un téléphone à un profil dans l'application, mais ne sont pas une protection forte.</li>
+<li><b>Google</b> (Firebase) : prestataire technique qui héberge la base et envoie les notifications. Les fonctions de l'application s'exécutent en Europe (Belgique). Google peut traiter des données hors de l'Union européenne dans le cadre de ses clauses contractuelles types.</li>
+<li>Personne d'autre : pas de publicité, pas de revente, pas d'analyse comportementale.</li>
+</ul>
+
+<h2>Combien de temps ?</h2>
+<p>Tant que le foyer existe. L'organisateur du foyer peut le supprimer à tout moment : voir <a href="suppression.html">comment supprimer vos données</a>. La suppression efface tout ce qui est rangé sous le code du foyer, y compris les jetons de notification.</p>
+
+<h2>Enfants</h2>
+<p>Family Play s'adresse aux familles. Les enfants l'utilisent sous la responsabilité de leurs parents : un adulte crée le foyer, choisit les prénoms ou surnoms affichés et garde le code du foyer. L'application ne collecte aucune donnée d'un enfant en dehors de ce que les parents saisissent.</p>
+
+<h2>Vos droits</h2>
+<p>Vous pouvez à tout moment accéder à vos données (elles sont visibles dans l'application), les corriger (Réglages) ou les supprimer (Réglages, « Supprimer ce foyer et toutes ses données »). Pour toute demande, écrivez à l'adresse de contact ci-dessus. Vous pouvez aussi saisir l'autorité de protection des données de votre pays (en France, la CNIL).</p>
+
+<h2>Sécurité</h2>
+<p>Les échanges sont chiffrés (HTTPS). L'accès à la base est limité par des règles de sécurité : il faut connaître le code du foyer, et aucune liste de foyers n'est possible.</p>
+
+<h2>Changements</h2>
+<p>Cette politique peut évoluer. La date de dernière mise à jour figure en haut de la page.</p>
+</main>
+</body>
+</html>
