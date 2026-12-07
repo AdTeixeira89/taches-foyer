@@ -113,7 +113,6 @@ main{max-width:980px;margin:0 auto;padding:12px 14px 96px}
 .tag{color:var(--primary)}
 .late{color:var(--late)}
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-@media (pointer:coarse){.chip,.btn.small{min-height:44px}.icon-btn{width:44px;height:44px}}
 .recipe-row{display:block;width:100%;text-align:left;padding:12px 4px;border-top:1px solid var(--line)}
 .shop-list>li:first-child .recipe-row{border-top:0}
 .recipe-row b{display:block;font-size:16px;margin-bottom:4px}
@@ -537,6 +536,8 @@ input[type=text],input[type=date],input[type=time],select,textarea{border-radius
   .card{padding:14px;border-radius:20px}
 }
 @media (min-width:900px){.banner{margin-left:224px}}
+/* écran tactile : cibles d'au moins 44 px (placé en dernier pour l'emporter sur les styles des composants) */
+@media (pointer:coarse){.chip,.btn.small,.mm{min-height:44px}.icon-btn{width:44px;height:44px}.btn.small{padding-block:0}}
 </style>
 </head>
 <body>
@@ -1259,12 +1260,19 @@ function taskCard(t, assign){
       artGlyph(taskGlyph(t.title), T.c, 48, tier === 5 ? 'crowned' : '') +
       '<span class="tbody"><span class="title">' + esc(t.title) + '</span><span class="chips">' + pills + '</span></span></button>' + av + '</li>';
 }
+let filtersOpen = false;
 function renderTasks(){
   const people = activePeople();
   const doneCount = state.tasks.filter(t => t.status === 'done').length;
   const vis = people.filter(p => !ui.hiddenCols[p]);
   const statusOpts = [['all','Toutes'],['todo','À faire'],['doing','En cours'],['done','Faites']];
+  // filtres repliés par défaut : une seule ligne (nombre de filtres actifs et résumé) ; le détail s'ouvre au toucher
+  const hiddenN = people.filter(p => ui.hiddenCols[p]).length, activeN = (ui.status !== 'all' ? 1 : 0) + (hiddenN ? 1 : 0) + (ui.hideDone ? 0 : 1);
+  const sum = [ui.status !== 'all' ? (statusOpts.filter(o => o[0] === ui.status)[0] || ['', ''])[1] : '', hiddenN ? hiddenN + ' colonne' + (hiddenN > 1 ? 's' : '') + ' masquée' + (hiddenN > 1 ? 's' : '') : '', ui.hideDone && doneCount ? doneCount + ' terminée' + (doneCount > 1 ? 's' : '') + ' masquée' + (doneCount > 1 ? 's' : '') : ''].filter(Boolean).join(' · ');
   $('#filters').innerHTML =
+    '<div class="bar-row"><button type="button" class="chip" data-action="toggleFilters" aria-expanded="' + filtersOpen + '" aria-controls="filterBox">Filtres' + (activeN ? ' (' + activeN + ')' : '') + ' ' + (filtersOpen ? '▴' : '▾') + '</button>' +
+      (sum && !filtersOpen ? '<span class="muted">' + esc(sum) + '</span>' : '') + '</div>' +
+    '<div id="filterBox"' + (filtersOpen ? '' : ' hidden') + '>' +
     '<div class="bar-row" role="group" aria-label="Colonnes affichées">' +
       people.map(p => '<button type="button" class="chip" data-action="toggleCol" data-p="' + p + '" aria-pressed="' + (!ui.hiddenCols[p]) + '">' + avatar(p, 28) + esc(pname(p)) + '</button>').join('') +
     '</div>' +
@@ -1272,7 +1280,7 @@ function renderTasks(){
       statusOpts.map(o => '<button type="button" class="chip" data-action="statusFilter" data-s="' + o[0] + '" aria-pressed="' + (ui.status === o[0]) + '">' + o[1] + '</button>').join('') +
       '<span class="sep"></span>' +
       '<button type="button" class="chip" data-action="toggleDone" aria-pressed="' + ui.hideDone + '">' + (ui.hideDone ? 'Terminées masquées (' + doneCount + ')' : 'Masquer les terminées') + '</button>' +
-    '</div>';
+    '</div></div>';
 
   const list = state.tasks.filter(t => {
     if (ui.status !== 'all' && t.status !== ui.status) return false;
@@ -2013,9 +2021,10 @@ function ico(name, size){
 
 /* ===== navigation ===== */
 const VIEWS = ['home','tasks','fun','wheel','bonus','family','history','cal','shop','meals'];
-const NAV = [['home','Accueil','home'], ['tasks','Tâches','list'], ['fun','Défis','flame'], ['wheel','Roulette','wheel'], ['bonus','Bonus','gift'],
-  ['family','Famille','users'], ['cal','Calendrier','cal'], ['meals','Repas','fork'], ['shop','Courses','cart'], ['history','Historique','clock']];
-const BOTTOM = ['home','tasks','fun','wheel','bonus'];
+const NAV = [['home','Accueil','home'], ['tasks','Tâches','list'], ['shop','Courses','cart'], ['meals','Repas','fork'], ['fun','Défis','flame'], ['wheel','Roulette','wheel'], ['bonus','Bonus','gift'],
+  ['family','Famille','users'], ['cal','Calendrier','cal'], ['history','Historique','clock']];
+// barre du bas : ce qu'on utilise tous les jours ; le reste (jeux, famille, calendrier, historique) est dans « Plus »
+const BOTTOM = ['home','tasks','shop','meals'];
 function renderNav(){
   const item = (n, cls) => '<button type="button" class="' + cls + '" data-action="tab" data-v="' + n[0] + '"' + (ui.view === n[0] ? ' aria-current="page"' : '') + '>' + ico(n[2], 22) + '<span>' + n[1] + '</span></button>';
   $('#tabs').innerHTML = NAV.filter(n => BOTTOM.indexOf(n[0]) >= 0).map(n => item(n, 'nav-i')).join('') +
@@ -2723,6 +2732,7 @@ document.addEventListener('click', ev => {
     case 'cycle': { const t = byId('tasks', id); if (t) setStatus(t, NEXT[STATUS[t.status] ? t.status : 'todo']); break; }
     case 'assign': { const t = byId('tasks', id); if (t) run(() => store.set('tasks', id, Object.assign(withOwners(strip(t), [el.dataset.p]), {tookFromPool: true, by: meOf()}))); break; }
     case 'toggleCol': ui.hiddenCols[el.dataset.p] = !ui.hiddenCols[el.dataset.p]; savePrefs(); renderTasks(); break;
+    case 'toggleFilters': filtersOpen = !filtersOpen; renderTasks(); break;
     case 'statusFilter': ui.status = el.dataset.s; savePrefs(); renderTasks(); break;
     case 'toggleDone': ui.hideDone = !ui.hideDone; savePrefs(); renderTasks(); break;
     case 'settings': if (state.canWrite) settingsSheet(); else if (state.mode === 'nofamily') familySheet(); else toast('Lecture seule.'); break;
