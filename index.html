@@ -721,7 +721,7 @@ function firebaseBase(){
     const auth = authM.getAuth(app);
     await auth.authStateReady();
     if (!auth.currentUser) await authM.signInAnonymously(auth);
-    return {fsM, app, fs: fsM.initializeFirestore(app, {ignoreUndefinedProperties: true})};
+    return {fsM, app, uid: auth.currentUser && auth.currentUser.uid, fs: fsM.initializeFirestore(app, {ignoreUndefinedProperties: true})};
   })();
   return fbBase;
 }
@@ -837,6 +837,7 @@ function dataBoxHtml(){
   const canDelete = !usesCodes() || isAdmin();
   return '<p class="sub" style="margin-top:0">Mes données</p>' +
     '<p class="help">Les données du foyer sont enregistrées chez Google (Firebase). <a class="link" href="confidentialite.html" target="_blank" rel="noopener">Politique de confidentialité</a> · <a class="link" href="suppression.html" target="_blank" rel="noopener">Supprimer mes données</a></p>' +
+    '<p class="help"><button type="button" class="link" data-action="feedback">Donner mon avis ou une idée</button></p>' +
     (canDelete
       ? '<button type="button" class="btn small danger" data-action="foyerDelete">Supprimer ce foyer et toutes ses données</button>'
       : '<p class="help">Seul l’organisateur (' + esc(pname(state.codes.admin)) + ') peut supprimer le foyer. Pour retirer cet appareil du foyer : « Quitter ce profil » puis « Utiliser un autre foyer ».</p>');
@@ -864,6 +865,40 @@ function foyerDeleteSheet(){
       delete ui.lock; ui.meSet = false; savePrefs(); setFamilyCode('');
       closeSheet(); toast('Foyer supprimé.'); setTimeout(() => location.reload(), 900);
       return 'keep';
+    });
+}
+
+/* ---------- avis des utilisateurs : idées, problèmes, compliments (anonymes) ---------- */
+// Version familiale : collection racine « retours » (écriture seule d'après les règles, à lire dans la console Firebase). Page claude.ai : même collection dans la base de la page.
+const APP_VERSION = '2026-12';
+let lastFeedbackAt = 0;
+const feedbackOk = () => state.mode === 'shared';
+async function sendFeedback(d){
+  if (store.backend === 'firebase') {
+    const {fsM, fs, uid: me} = await firebaseBase();
+    await fsM.setDoc(fsM.doc(fs, 'retours', 'r' + uid()), Object.assign({uid: me}, d));
+  } else await store.set('retours', uid(), d);
+}
+function feedbackSheet(){
+  if (!feedbackOk()) return;
+  openSheet('Ton avis compte',
+    '<p class="help">Une idée, un problème, un compliment ? Dis-nous ce qui te plaît et ce qu’on peut améliorer. Ton message est <b>anonyme</b> : il n’y a ni nom ni e-mail, et on ne peut pas te répondre.</p>' +
+    '<div class="fld"><span class="lab">C’est…</span>' + radios('kind', [['idee', 'Une idée'], ['probleme', 'Un problème'], ['compliment', 'Un compliment']], 'idee') + '</div>' +
+    '<label class="fld"><span>Ton message</span><textarea name="text" maxlength="1000" rows="5" placeholder="ex. Ce serait super de pouvoir…"></textarea></label>' +
+    '<div class="fld"><span class="lab">Ta note de l’application (facultatif)</span>' + radios('rating', [['5', '5 ★'], ['4', '4 ★'], ['3', '3 ★'], ['2', '2 ★'], ['1', '1 ★']], '') + '</div>' +
+    '<p class="help" id="fbMsg" aria-live="polite"></p>' +
+    '<div class="sheet-actions"><button type="submit" class="btn primary">Envoyer</button></div>',
+    async f => {
+      const text = val(f, 'text').slice(0, 1000), msg = $('#fbMsg');
+      if (text.length < 3) { msg.textContent = 'Écris au moins quelques mots.'; f.elements.text.focus(); return 'keep'; }
+      if (Date.now() - lastFeedbackAt < 20000) { msg.textContent = 'Message déjà envoyé : attends quelques secondes.'; return 'keep'; }
+      const rating = Number(radio(f, 'rating')) || 0, d = {kind: radio(f, 'kind') || 'idee', text, view: String(ui.view || '').slice(0, 19), v: APP_VERSION, at: Date.now()};
+      if (rating >= 1 && rating <= 5) d.rating = rating;
+      msg.textContent = 'Envoi…';
+      try { await sendFeedback(d); }
+      catch(e) { console.error(e); msg.textContent = 'Envoi impossible pour le moment. Vérifie la connexion, puis réessaie.'; return 'keep'; }
+      lastFeedbackAt = Date.now(); sfx('yay'); toast('Merci pour ton avis !');
+      return true;
     });
 }
 
@@ -2012,6 +2047,7 @@ const NAVIC = {
   book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>',
   fork: '<path d="M7 3v7a2 2 0 0 0 2 2v9M11 3v7a2 2 0 0 1-2 2M5 3v7a2 2 0 0 0 2 2"/><path d="M17 21V3c-2 1-3 4-3 8h3"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+  chat: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4h0A2.5 2.5 0 0 1 4 13.5z"/><path d="M8 8.5h8M8 11.5h5"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>'
 };
 function ico(name, size){
@@ -2035,7 +2071,8 @@ function menuSheet(){
   const more = NAV.filter(n => BOTTOM.indexOf(n[0]) < 0);
   openSheet('Menu',
     '<div class="menu-grid">' + more.map(n => '<button type="button" class="menu-i" data-action="tab" data-v="' + n[0] + '">' + ico(n[2], 26) + '<span>' + n[1] + '</span></button>').join('') +
-    '<button type="button" class="menu-i" data-action="settings">' + ico('gear', 26) + '<span>Paramètres</span></button></div>', async () => true);
+    '<button type="button" class="menu-i" data-action="settings">' + ico('gear', 26) + '<span>Paramètres</span></button>' +
+    (feedbackOk() ? '<button type="button" class="menu-i" data-action="feedback">' + ico('chat', 26) + '<span>Mon avis</span></button>' : '') + '</div>', async () => true);
 }
 function familySheet(){
   const code = getFamilyCode();
@@ -2809,6 +2846,7 @@ document.addEventListener('click', ev => {
     case 'mealEdit': if (state.canWrite && validDate(el.dataset.date) && /^(midi|soir)$/.test(el.dataset.slot)) mealSheet(el.dataset.date, el.dataset.slot); break;
     case 'mealIdea': { const f = $('#sheetForm'); if (f) { f.elements.name.value = el.dataset.t || ''; if (el.dataset.i) f.elements.items.value = el.dataset.i; } break; }
     case 'mealShop': { const m = byId('repas', id); if (m && m.items && m.items.length && state.canWrite) shopAdd(m.items.join(',')).then(r => { if (r && r.added) toast(r.added + ' ingrédient' + (r.added > 1 ? 's ajoutés' : ' ajouté') + ' à la liste de courses' + (r.dup ? ' (' + r.dup + ' déjà dans la liste)' : '') + '.'); else if (r && r.dup) toast('Ces ingrédients sont déjà dans la liste de courses.'); }); break; }
+    case 'feedback': feedbackSheet(); break;
     case 'foyerDelete': foyerDeleteSheet(); break;
     case 'lockOut': delete ui.lock; ui.meSet = false; savePrefs(); closeSheet(); renderAll(); break;
     case 'leaveFamily': if (window.confirm('Quitter ce foyer sur cet appareil ? Il faudra son code pour y revenir.')) { delete ui.lock; ui.meSet = false; savePrefs(); setFamilyCode(''); location.reload(); } break;

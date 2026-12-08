@@ -101,6 +101,7 @@ Demande l'accès à la production, ajoute les notes de version, envoie en examen
 | Finalité | Fonctionnalités de l'application |
 | Données chiffrées en transit ? | Oui (HTTPS) |
 | L'utilisateur peut demander la suppression ? | Oui : dans l'application (Réglages) et via la page `suppression.html` |
+| Avis envoyés par les utilisateurs (formulaire « Mon avis ») | Contenu généré par l'utilisateur, facultatif, anonyme (aucun nom ni e-mail) : à inclure dans les données collectées |
 | Collecte facultative ? | Les notifications (jeton) sont facultatives |
 
 **Classification du contenu** (questionnaire IARC) : pas de violence, de contenu sexuel, de jeux d'argent (la roulette gagne des récompenses familiales, pas d'argent), de langage grossier ni d'achats : résultat attendu « Tous publics ».
@@ -108,6 +109,9 @@ Demande l'accès à la production, ajoute les notes de version, envoie en examen
 **Public cible** : à décider. Si l'application est présentée comme destinée aux **enfants de moins de 13 ans**, la politique « Familles » de Google s'applique (règles plus strictes). L'option la plus simple : public cible « adultes » (les parents organisent, les enfants utilisent sous leur responsabilité). Google peut toutefois juger qu'une application attire les enfants : vérifie la formulation de la fiche.
 
 **Autorisations** : notifications (Android 13 et plus : l'application les demande au moment d'activer les notifications).
+
+## Lire les avis des utilisateurs
+Les avis envoyés avec « Mon avis » (menu Plus, ou Réglages, Mes données) sont rangés dans la collection **`retours`** de Firestore : console Firebase, projet `taches-foyer`, Firestore Database, collection `retours` (type, message, note, écran, version, date). Ils sont anonymes. Les règles Firestore (`firestore.rules`) doivent être republiées pour autoriser cette collection.
 
 ## Mises à jour ensuite
 Les changements de l'application web (`index.html`) sont visibles tout de suite dans l'application Android. Il ne faut republier un `.aab` que pour changer l'icône, le nom, le nom de domaine ou la version minimale d'Android.
