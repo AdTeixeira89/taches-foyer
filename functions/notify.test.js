@@ -251,3 +251,28 @@ test('tâche terminée sans doneBy (ancien appareil) : tout le monde est préven
   assert.equal(r[0].except, '');
   assert.match(r[0].body, /Quelqu’un a terminé « x » · \+2 pts/);
 });
+
+test('chaque message porte son type de notification (cat), parmi les types connus', () => {
+  const all = [].concat(
+    create({owner: 'b'}), create({owner: ''}), n.planTask({owner: 'a', title: 't'}, {title: 't', owner: 'b', by: 'a', status: 'todo'}, nameOf),
+    n.planTask({title: 'x', status: 'todo'}, {title: 'x', status: 'done', doneBy: 'a'}, nameOf),
+    n.planReminder({title: 'x', owner: 'a', remindAt: 1000000000000 - 1000, status: 'todo'}, 1000000000000),
+    n.planOverdue({title: 'x', owner: 'a', due: '2026-10-12'}, '2026-10-13', 't'),
+    n.planJoker(null, {kind: 'swap', status: 'pending', who: 'a', to: 'b', taskTitle: 'x'}, nameOf),
+    n.planJoker(null, {kind: 'help', status: 'open', who: 'a', taskTitle: 'x'}, nameOf),
+    n.planJoker({kind: 'swap', status: 'pending'}, {kind: 'swap', status: 'accepted', who: 'a', to: 'b', taskTitle: 'x'}, nameOf),
+    n.planEvent(null, {title: 'e', date: '2026-10-14', who: 'all', by: 'a'}, nameOf), n.planEventTomorrow({title: 'e', date: '2026-10-14'}),
+    n.planWeek(null, {champions: ['a'], max: 3}, nameOf));
+  assert.ok(all.length >= 12);
+  all.forEach(m => assert.ok(n.NOTIF_CATS.indexOf(m.cat) >= 0, 'type manquant ou inconnu : ' + m.title + ' / ' + m.cat));
+  assert.equal(create({owner: 'b'}).filter(m => m.cat === 'mine').length, 1);
+  assert.equal(create({owner: 'b'}).filter(m => m.cat === 'new').length, 1);
+});
+test('appareil qui coupe un type : il ne reçoit plus ce type, mais reçoit les autres', () => {
+  const devs = [{token: 't1', who: 'a', mute: ['done', 'week']}, {token: 't2', who: 'a'}, {token: 't3', who: 'b', mute: []}, {token: 't4', who: 'c', mute: 'done'}];
+  const pick = msg => n.pickDevices(devs, msg).map(d => d.token);
+  assert.deepEqual(pick({to: 'all', cat: 'done'}), ['t2', 't3', 't4'], 'mute valide seulement sous forme de liste');
+  assert.deepEqual(pick({to: 'all', cat: 'new'}), ['t1', 't2', 't3', 't4']);
+  assert.deepEqual(pick({to: ['a'], cat: 'week'}), ['t2']);
+  assert.deepEqual(pick({to: ['a']}), ['t1', 't2'], 'message sans type : jamais filtré');
+});

@@ -15,11 +15,14 @@ service cloud.firestore {
     match /foyers/{code}/devices/{id} {
       allow create, update: if request.auth != null
         && code.matches('^[A-Z0-9]{12}$')
-        && request.resource.data.keys().hasOnly(['token', 'who', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['token', 'who', 'updatedAt', 'mute'])
         && request.resource.data.token is string
         && request.resource.data.token.size() < 1000
         && request.resource.data.who is string
-        && request.resource.data.who.size() < 20;
+        && request.resource.data.who.size() < 20
+        && (!('mute' in request.resource.data) || (request.resource.data.mute is list
+          && request.resource.data.mute.size() <= 7
+          && request.resource.data.mute.hasOnly(['mine', 'new', 'done', 'reminder', 'event', 'joker', 'week'])));
       allow delete: if request.auth != null
         && code.matches('^[A-Z0-9]{12}$');
     }

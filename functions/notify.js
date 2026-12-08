@@ -32,19 +32,19 @@ function planTask(before, after, nameOf, now){
     if (!after.by || !(Number(after.createdAt) > 0) || (now || Date.now()) - Number(after.createdAt) > FRESH_MS) return [];
     const out = [], title = quote(after.title), author = nameOf(after.by);
     const targets = owners.filter(o => o !== after.by);
-    targets.forEach(o => out.push({to: [o], title: 'Une tâche pour toi', body: forYou(author, owners.filter(x => x !== o)), tag}));
+    targets.forEach(o => out.push({cat: 'mine', to: [o], title: 'Une tâche pour toi', body: forYou(author, owners.filter(x => x !== o)), tag}));
     const skip = [after.by].concat(targets);
-    if (!owners.length) out.push({to: 'all', except: skip, title: 'Nouvelle tâche à prendre', body: author + ' a ajouté ' + title + '. Qui la prend ?', tag: 'task-new-' + (after.title || '')});
+    if (!owners.length) out.push({cat: 'new', to: 'all', except: skip, title: 'Nouvelle tâche à prendre', body: author + ' a ajouté ' + title + '. Qui la prend ?', tag: 'task-new-' + (after.title || '')});
     else {
       const forWho = owners.length === 1 && owners[0] === after.by ? '' : ' pour ' + joinNames(owners, nameOf);
-      out.push({to: 'all', except: skip, title: 'Nouvelle tâche', body: author + ' a ajouté ' + title + forWho + '.', tag: 'task-new-' + (after.title || '')});
+      out.push({cat: 'new', to: 'all', except: skip, title: 'Nouvelle tâche', body: author + ' a ajouté ' + title + forWho + '.', tag: 'task-new-' + (after.title || '')});
     }
     return out;
   }
   if (!owners.length || !after.by) return [];
   const before0 = ownersOf(before);
   return owners.filter(o => before0.indexOf(o) < 0 && o !== after.by)
-    .map(o => ({to: [o], title: 'Une tâche pour toi', body: forYou(nameOf(after.by), owners.filter(x => x !== o)), tag}));
+    .map(o => ({cat: 'mine', to: [o], title: 'Une tâche pour toi', body: forYou(nameOf(after.by), owners.filter(x => x !== o)), tag}));
 }
 
 // une tâche vient d'être terminée : tous les autres sont prévenus (« ta-ding » dans l'app ouverte, vibration en plus sur Android).
@@ -53,7 +53,7 @@ const ptsOf = t => Number(t && t.pts) > 0 ? Number(t.pts) : 2;
 function planDone(task, nameOf){
   const who = ownersOf(task), names = who.length ? joinNames(who, nameOf) : (task.doneBy ? nameOf(task.doneBy) : 'Quelqu’un');
   const verb = who.length > 1 ? ' ont terminé ' : ' a terminé ', pts = ptsOf(task);
-  return [{to: 'all', except: task.doneBy || '', title: 'Tâche terminée !', kind: 'done', vibrate: [120, 60, 120, 60, 240],
+  return [{cat: 'done', to: 'all', except: task.doneBy || '', title: 'Tâche terminée !', kind: 'done', vibrate: [120, 60, 120, 60, 240],
     body: names + verb + quote(task.title) + ' · +' + pts + ' pt' + (pts > 1 ? 's' : '') + (who.length > 1 ? ' chacun' : '') + '. Bravo !', tag: 'task-done-' + (task.title || '')}];
 }
 
@@ -63,7 +63,7 @@ function planReminder(task, now){
   const at = Number(task && task.remindAt), t = now || Date.now();
   if (!(at > 0) || task.status === 'done' || at > t || t - at > REMIND_WINDOW_MS) return [];
   const title = quote(task.title), owners = ownersOf(task);
-  return [{to: owners.length ? owners : 'all', except: '', title: 'Rappel', body: owners.length ? 'C’est l’heure : ' + title : 'Une tâche à prendre : ' + title, tag: 'remind-' + (task.title || '')}];
+  return [{cat: 'reminder', to: owners.length ? owners : 'all', except: '', title: 'Rappel', body: owners.length ? 'C’est l’heure : ' + title : 'Une tâche à prendre : ' + title, tag: 'remind-' + (task.title || '')}];
 }
 
 // date limite dépassée : le matin suivant, on demande aux responsables (ou à tous si « à prendre ») si la tâche est faite, et par qui, ou de repousser la date.
@@ -73,7 +73,7 @@ function planOverdue(task, today, id){
   if (!task || task.status === 'done' || !/^\d{4}-\d{2}-\d{2}$/.test(task.due || '') || !/^\d{4}-\d{2}-\d{2}$/.test(today || '')) return [];
   if (task.due >= today || task.due < addDaysYmd(today, -OVERDUE_DAYS)) return [];
   const owners = ownersOf(task), when = dateLabel(task.due);
-  return [{to: owners.length ? owners : 'all', except: '', title: 'Tâche en retard : est-elle faite ?',
+  return [{cat: 'reminder', to: owners.length ? owners : 'all', except: '', title: 'Tâche en retard : est-elle faite ?',
     body: quote(task.title) + ' était prévue ' + (when ? 'le ' + when : 'avant aujourd’hui') + '. Dis qui l’a faite, ou repousse la date.',
     tag: 'overdue-' + (id || task.title || ''), link: id ? '?retard=' + encodeURIComponent(id) : ''}];
 }
@@ -84,22 +84,22 @@ function planJoker(before, after, nameOf){
   const t = quote(after.taskTitle);
   if (!before) {
     if (after.kind === 'swap' && after.status === 'pending' && after.to) {
-      return [{to: [after.to], title: 'Demande d’échange', body: nameOf(after.who) + ' aimerait te passer ' + t + '. Ouvre l’app pour répondre.', tag: 'joker-swap'}];
+      return [{cat: 'joker', to: [after.to], title: 'Demande d’échange', body: nameOf(after.who) + ' aimerait te passer ' + t + '. Ouvre l’app pour répondre.', tag: 'joker-swap'}];
     }
     if (after.kind === 'help' && after.status === 'open') {
       return after.want
-        ? [{to: [after.want], title: 'Un coup de main ?', body: nameOf(after.who) + ' aimerait de l’aide pour ' + t + '.', tag: 'joker-help'}]
-        : [{to: 'all', except: after.who, title: 'Un coup de main ?', body: nameOf(after.who) + ' aimerait de l’aide pour ' + t + '.', tag: 'joker-help'}];
+        ? [{cat: 'joker', to: [after.want], title: 'Un coup de main ?', body: nameOf(after.who) + ' aimerait de l’aide pour ' + t + '.', tag: 'joker-help'}]
+        : [{cat: 'joker', to: 'all', except: after.who, title: 'Un coup de main ?', body: nameOf(after.who) + ' aimerait de l’aide pour ' + t + '.', tag: 'joker-help'}];
     }
     return [];
   }
   if (before.status === after.status) return [];
   if (after.kind === 'swap' && before.status === 'pending') {
-    if (after.status === 'accepted') return [{to: [after.who], title: 'Échange accepté', body: nameOf(after.to) + ' prend ' + t + '.', tag: 'joker-swap-answer'}];
-    if (after.status === 'refused') return [{to: [after.who], title: 'Échange non retenu', body: nameOf(after.to) + ' ne peut pas prendre ' + t + ' cette fois.', tag: 'joker-swap-answer'}];
+    if (after.status === 'accepted') return [{cat: 'joker', to: [after.who], title: 'Échange accepté', body: nameOf(after.to) + ' prend ' + t + '.', tag: 'joker-swap-answer'}];
+    if (after.status === 'refused') return [{cat: 'joker', to: [after.who], title: 'Échange non retenu', body: nameOf(after.to) + ' ne peut pas prendre ' + t + ' cette fois.', tag: 'joker-swap-answer'}];
   }
   if (after.kind === 'help' && before.status === 'open' && after.status === 'accepted' && after.helper) {
-    return [{to: [after.who], title: 'Merci à ' + nameOf(after.helper) + ' !', body: nameOf(after.helper) + ' s’en occupe : ' + t + '.', tag: 'joker-help-answer'}];
+    return [{cat: 'joker', to: [after.who], title: 'Merci à ' + nameOf(after.helper) + ' !', body: nameOf(after.helper) + ' s’en occupe : ' + t + '.', tag: 'joker-help-answer'}];
   }
   return [];
 }
@@ -114,9 +114,9 @@ function planEvent(before, after, nameOf){
   if (before || !after || !after.title) return [];
   const when = [dateLabel(after.date), after.time ? 'à ' + after.time : ''].filter(Boolean).join(' ');
   const body = clip(after.title) + (when ? ' · ' + when : '');
-  if (!after.who || after.who === 'all') return [{to: 'all', except: after.by || '', title: 'Nouvel événement', body, tag: 'event'}];
+  if (!after.who || after.who === 'all') return [{cat: 'event', to: 'all', except: after.by || '', title: 'Nouvel événement', body, tag: 'event'}];
   if (after.who === after.by) return [];
-  return [{to: [after.who], title: 'Nouvel événement pour toi', body, tag: 'event'}];
+  return [{cat: 'event', to: [after.who], title: 'Nouvel événement pour toi', body, tag: 'event'}];
 }
 
 // la veille d'un événement du calendrier : la personne concernée, ou toute la famille (auteur compris)
@@ -135,20 +135,23 @@ function planEventTomorrow(event){
   if (!event || !event.title || !/^\d{4}-\d{2}-\d{2}$/.test(event.date || '')) return [];
   const all = !event.who || event.who === 'all';
   const body = clip(event.title) + (event.time ? ' à ' + event.time : '') + (all ? ' (toute la famille)' : '');
-  return [{to: all ? 'all' : [event.who], except: '', title: 'Demain dans le calendrier', body, tag: 'event-tomorrow'}];
+  return [{cat: 'event', to: all ? 'all' : [event.who], except: '', title: 'Demain dans le calendrier', body, tag: 'event-tomorrow'}];
 }
 
 // semaine terminée : le champion est connu
 function planWeek(before, after, nameOf){
   if (before || !after || !Array.isArray(after.champions) || !after.champions.length) return [];
   const who = after.champions.map(nameOf).join(' et ');
-  return [{to: 'all', except: '', title: 'Champion de la semaine', body: who + ' (' + (Number(after.max) || 0) + ' pts). Bravo à toute la famille !', tag: 'week'}];
+  return [{cat: 'week', to: 'all', except: '', title: 'Champion de la semaine', body: who + ' (' + (Number(after.max) || 0) + ' pts). Bravo à toute la famille !', tag: 'week'}];
 }
 
 // quels appareils reçoivent un message ?
+// types de notifications que chaque appareil peut couper (champ facultatif `mute` du document de l'appareil)
+const NOTIF_CATS = ['mine', 'new', 'done', 'reminder', 'event', 'joker', 'week'];
 function pickDevices(devices, msg){
   const except = [].concat(msg.except || []).filter(Boolean);
-  return devices.filter(d => d && d.token && (msg.to === 'all' ? except.indexOf(d.who) < 0 : msg.to.indexOf(d.who) >= 0));
+  const muted = d => Array.isArray(d.mute) && !!msg.cat && d.mute.indexOf(msg.cat) >= 0;
+  return devices.filter(d => d && d.token && !muted(d) && (msg.to === 'all' ? except.indexOf(d.who) < 0 : msg.to.indexOf(d.who) >= 0));
 }
 
-module.exports = {ownersOf, planDone, clip, nameResolver, planTask, planJoker, planEvent, planWeek, planReminder, planOverdue, planEventTomorrow, ymdInZone, addDaysYmd, pickDevices, dateLabel, REMIND_WINDOW_MS, OVERDUE_DAYS, TIMEZONE};
+module.exports = {NOTIF_CATS, ownersOf, planDone, clip, nameResolver, planTask, planJoker, planEvent, planWeek, planReminder, planOverdue, planEventTomorrow, ymdInZone, addDaysYmd, pickDevices, dateLabel, REMIND_WINDOW_MS, OVERDUE_DAYS, TIMEZONE};
