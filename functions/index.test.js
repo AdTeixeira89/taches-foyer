@@ -191,4 +191,13 @@ test('suppression du foyer : connexion, confirmation et code de l\'organisateur 
   await assert.rejects(call({code: CODE, confirm: 'SUPPRIMER'}), /Aucun foyer/);
   assert.deepEqual(state.recDeleted, [], 'un foyer inconnu n\'efface rien');
 });
+test('appareil qui coupe « Tâches terminées » : pas de message de ce type, les autres arrivent', async () => {
+  reset();
+  state.devices = [{id: 'd1', token: 'tok-a', who: 'a', mute: ['done']}, {id: 'd2', token: 'tok-b', who: 'b'}, {id: 'd3', token: 'tok-c', who: 'c', mute: ['mine']}];
+  await fns.notifyTask.run(ev({title: 'Linge', owner: 'b', status: 'doing'}, {title: 'Linge', owner: 'b', status: 'done', doneBy: 'b', pts: 2}));
+  assert.deepEqual(state.sent.map(m => m.tokens), [['tok-c']], 'a coupé « terminées », b a validé : seul c est prévenu');
+  state.sent = [];
+  await fns.notifyTask.run(ev(null, {title: 'Vitres', owner: 'c', by: 'b', status: 'todo', createdAt: Date.now()}));
+  assert.deepEqual(state.sent.map(m => m.tokens).sort(), [['tok-a']], 'c a coupé « tâche pour moi » : il ne reçoit rien ; a reçoit « nouvelle tâche »');
+});
 function notifyLib(){ return require('./notify'); }

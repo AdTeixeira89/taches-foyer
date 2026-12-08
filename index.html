@@ -721,9 +721,26 @@ function firebaseBase(){
     const auth = authM.getAuth(app);
     await auth.authStateReady();
     if (!auth.currentUser) await authM.signInAnonymously(auth);
-    return {fsM, app, uid: auth.currentUser && auth.currentUser.uid, fs: fsM.initializeFirestore(app, {ignoreUndefinedProperties: true})};
+    // cache durable sur le téléphone : les données déjà vues restent lisibles hors connexion et les modifications attendent le retour du réseau
+    const opts = {ignoreUndefinedProperties: true};
+    if (fsM.persistentLocalCache) { try { opts.localCache = fsM.persistentLocalCache(fsM.persistentMultipleTabManager ? {tabManager: fsM.persistentMultipleTabManager()} : {}); } catch(e) { console.error(e); } }
+    let fs;
+    try { fs = fsM.initializeFirestore(app, opts); } catch(e) { console.error(e); fs = fsM.initializeFirestore(app, {ignoreUndefinedProperties: true}); }
+    return {fsM, app, uid: auth.currentUser && auth.currentUser.uid, fs};
   })();
   return fbBase;
+}
+// Une écriture faite hors connexion reste en attente dans le téléphone (elle s'affiche tout de suite) et part au retour du réseau :
+// on n'attend pas la confirmation du serveur plus de 4 secondes. Un refus qui arrive après ce délai est signalé par un message.
+function ack(p){
+  return new Promise((resolve, reject) => {
+    let late = false;
+    const t = setTimeout(() => { late = true; resolve(); }, 4000);
+    p.then(v => { clearTimeout(t); resolve(v); }, e => {
+      clearTimeout(t);
+      if (late) { console.error(e); toast('Une modification n’a pas pu être enregistrée sur le serveur.'); } else reject(e);
+    });
+  });
 }
 // même interface que la base de claude.ai, rangée sous foyers/<code famille>/
 async function firebaseDb(code){
@@ -731,9 +748,9 @@ async function firebaseDb(code){
   const snapDoc = s => ({id: s.id, exists: s.exists(), data: () => s.data()});
   const docApi = ref => ({
     get: async () => snapDoc(await fsM.getDoc(ref)),
-    set: d => fsM.setDoc(ref, d),
-    update: d => fsM.updateDoc(ref, d),
-    delete: () => fsM.deleteDoc(ref),
+    set: d => ack(fsM.setDoc(ref, d)),
+    update: d => ack(fsM.updateDoc(ref, d)),
+    delete: () => ack(fsM.deleteDoc(ref)),
     onSnapshot: (next, err) => fsM.onSnapshot(ref, s => next(snapDoc(s)), err)
   });
   return {
@@ -799,7 +816,7 @@ function codesBoxHtml(){
     activePeople().map(p => '<div class="crow"><span class="cn">' + avatar(p, 32) + '<span>' + esc(pname(p)) + '</span></span>' +
       (codesOf()[p] ? '<b class="code">' + esc(fmtPersonal(codesOf()[p])) + '</b><button type="button" class="btn small" data-action="codeNew" data-p="' + p + '">Nouveau code</button>' : '<span class="muted">en préparation…</span>') + '</div>').join('');
 }
-function refreshCodesBox(){ const b = $('#codesBox'); if (b) b.innerHTML = codesBoxHtml(); const d = $('#dataBox'); if (d) d.innerHTML = dataBoxHtml(); }
+function refreshCodesBox(){ const b = $('#codesBox'); if (b) b.innerHTML = codesBoxHtml(); const d = $('#dataBox'); if (d) d.innerHTML = dataBoxHtml(); const iv = $('#inviteCodes'); if (iv) iv.innerHTML = codesBoxHtml(); }
 function renderGate(){
   const g = $('#gate');
   if (!g) return;
@@ -866,6 +883,44 @@ function foyerDeleteSheet(){
       closeSheet(); toast('Foyer supprimé.'); setTimeout(() => location.reload(), 900);
       return 'keep';
     });
+}
+
+/* ---------- pour bien démarrer (version familiale) : quatre étapes sur l'accueil ---------- */
+const DEMO_NAMES = {a: 'Parent 1', b: 'Parent 2', c: 'Enfant'};
+function onboardSteps(){
+  const me = meOf();
+  const named = ['a', 'b', 'c'].some(k => state.settings.names[k] !== DEMO_NAMES[k]) || state.settings.members.length > 0;
+  // la famille est considérée comme invitée dès qu'un autre membre agit (tâche ajoutée ou points gagnés), sans attendre un clic
+  const others = state.tasks.some(t => t.by && t.by !== me) || state.points.some(x => x.who !== me);
+  const steps = [
+    {id: 'names', label: 'Remplacer les noms de démonstration par vos prénoms', done: named, action: 'settings', btn: 'Réglages'},
+    {id: 'invite', label: 'Inviter la famille : code du foyer et codes personnels', done: !!ui.onboardInvited || others, action: 'onboardInvite', btn: 'Inviter'}
+  ];
+  if (push.configured()) steps.push({id: 'notif', label: 'Activer les notifications sur ce téléphone', done: push.on(), action: 'settings', btn: 'Activer'});
+  steps.push({id: 'task', label: 'Ajouter la première tâche', done: state.tasks.length > 0, action: 'newTask', btn: '+ Tâche'});
+  return steps;
+}
+function onboardCard(){
+  if (store.backend !== 'firebase' || state.mode !== 'shared' || !state.canWrite || ui.onboardHidden || !state.loaded.tasks || !state.loaded.points) return '';
+  const steps = onboardSteps(), left = steps.filter(x => !x.done);
+  if (!left.length) return '';
+  return '<section class="card"><header class="card-h">' + IC.star(20) + '<h2>Pour bien démarrer</h2><span class="muted">' + (steps.length - left.length) + ' sur ' + steps.length + '</span></header>' +
+    '<div class="prog" role="progressbar" aria-label="Étapes de démarrage" aria-valuemin="0" aria-valuemax="' + steps.length + '" aria-valuenow="' + (steps.length - left.length) + '"><b style="width:' + Math.round((steps.length - left.length) / steps.length * 100) + '%"></b></div>' +
+    steps.map(x => '<div class="latel"><span class="lt"><b>' + (x.done ? '✓ ' : '') + esc(x.label) + '</b></span>' +
+      (x.done ? '' : '<button type="button" class="btn small primary" data-action="' + x.action + '">' + esc(x.btn) + '</button>') + '</div>').join('') +
+    '<p style="margin:8px 0 0"><button type="button" class="link" data-action="onboardHide">Masquer ce rappel</button></p></section>';
+}
+function inviteSheet(){
+  const code = getFamilyCode(), url = location.origin + location.pathname, admin = usesCodes() && isAdmin();
+  openSheet('Inviter la famille',
+    '<p class="help">Sur chaque téléphone : ouvre le lien de l’application, touche « Rejoindre un foyer », entre le code du foyer' + (usesCodes() ? ', puis le code personnel du membre.' : '.') + '</p>' +
+    '<p class="help" style="margin-bottom:2px">Code du foyer :</p><p class="big" style="letter-spacing:.08em;margin:0 0 8px">' + esc(fmtCode(code)) + '</p>' +
+    '<p class="late-opts" style="margin:0 0 10px"><button type="button" class="btn small" data-action="copyCode">Copier le code</button>' +
+    (navigator.share ? '<button type="button" class="btn small" data-action="inviteShare">Partager le lien et le code</button>' : '') + '</p>' +
+    (admin ? '<div id="inviteCodes">' + codesBoxHtml() + '</div>'
+      : usesCodes() ? '<p class="help">Les codes personnels sont gardés par ' + esc(pname(state.codes.admin)) + ', l’organisateur du foyer.</p>'
+      : '<p class="help">Astuce : dans Réglages, « Activer les codes personnels » donne à chaque membre son propre code et relie chaque téléphone à son profil.</p>') +
+    '<div class="sheet-actions"><button type="button" class="btn primary" data-action="onboardInvited">J’ai invité ma famille</button></div>', async () => false);
 }
 
 /* ---------- avis des utilisateurs : idées, problèmes, compliments (anonymes) ---------- */
@@ -938,7 +993,8 @@ const push = {
   },
   async save(token){
     const {fsM, fs} = await firebaseBase();
-    await fsM.setDoc(fsM.doc(fs, 'foyers', getFamilyCode(), 'devices', this.deviceId()), {token, who: meOf(), updatedAt: Date.now()});
+    const mute = notifMuted();
+    await fsM.setDoc(fsM.doc(fs, 'foyers', getFamilyCode(), 'devices', this.deviceId()), Object.assign({token, who: meOf(), updatedAt: Date.now()}, mute.length ? {mute} : {}));
   },
   async enable(){
     if (!this.supported()) return false;
@@ -967,12 +1023,22 @@ const push = {
   },
   // au lancement : on rafraîchit le jeton (il peut changer) ; après un changement de profil : on met à jour « qui »
   async resume(){ if (this.on()) { try { await this.save(await this.token()); } catch(e) { console.error(e); } } },
+  // types coupés sur cet appareil : le serveur n'envoie plus ce type de message à ce téléphone
+  async setMute(){
+    if (!this.on()) return;
+    try { const {fsM, fs} = await firebaseBase(); await fsM.updateDoc(fsM.doc(fs, 'foyers', getFamilyCode(), 'devices', this.deviceId()), {mute: notifMuted(), updatedAt: Date.now()}); }
+    catch(e) { console.error(e); toast('Réglage non enregistré. Réessaie.'); }
+  },
   async setWho(){
     if (!this.on()) return;
     try { const {fsM, fs} = await firebaseBase(); await fsM.updateDoc(fsM.doc(fs, 'foyers', getFamilyCode(), 'devices', this.deviceId()), {who: meOf(), updatedAt: Date.now()}); }
     catch(e) { console.error(e); }
   }
 };
+// types de notifications (les mêmes que NOTIF_CATS dans functions/notify.js)
+const NOTIF_CATEGORIES = [['mine', 'Une tâche m’est confiée'], ['new', 'Une nouvelle tâche est ajoutée par quelqu’un d’autre'], ['done', 'Quelqu’un termine une tâche'],
+  ['reminder', 'Mes rappels et mes tâches en retard'], ['event', 'Le calendrier : nouvel événement et rappel la veille'], ['joker', 'Les jokers : échanges et demandes d’aide'], ['week', 'Le champion de la semaine']];
+const notifMuted = () => (Array.isArray(ui.notifMute) ? ui.notifMute : []).filter(k => NOTIF_CATEGORIES.some(c => c[0] === k));
 const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isInstalled = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 function notifBoxHtml(){
@@ -985,7 +1051,10 @@ function notifBoxHtml(){
     return '<p class="help">Les notifications sont bloquées pour ce site. Autorise-les dans les réglages du navigateur, puis reviens ici.</p>';
   }
   return push.on()
-    ? '<p class="help"><b>Notifications activées</b> pour ' + esc(pname(meOf())) + ' (le profil de cet appareil).</p><button type="button" class="btn small" data-action="notifOff">Désactiver</button>'
+    ? '<p class="help"><b>Notifications activées</b> pour ' + esc(pname(meOf())) + ' (le profil de cet appareil).</p>' +
+      '<p class="help" style="margin-bottom:2px">Me prévenir quand :</p>' +
+      NOTIF_CATEGORIES.map(c => '<label class="check"><input type="checkbox" name="notifcat" value="' + c[0] + '"' + (notifMuted().indexOf(c[0]) < 0 ? ' checked' : '') + '><span>' + esc(c[1]) + '</span></label>').join('') +
+      '<p style="margin:8px 0 0"><button type="button" class="btn small" data-action="notifOff">Désactiver toutes les notifications</button></p>'
     : '<p class="help">Reçois une notification quand une tâche est ajoutée ou t’est confiée, qu’un échange ou une demande d’aide te concerne, qu’un événement t’attend (aussi la veille à 18 h) ou que la semaine a un champion, même application fermée.</p><button type="button" class="btn small" data-action="notifOn">Activer les notifications</button>';
 }
 function refreshNotifBox(){ const b = $('#notifBox'); if (b) b.innerHTML = notifBoxHtml(); }
@@ -1499,7 +1568,8 @@ function settingsSheet(addNew){
 function renderChrome(){
   const s = $('#sync');
   const labels = {shared:'Partagé en direct', local:'Sur cet appareil seulement', connecting:'Connexion…', revoked:'Accès retiré', nofamily:'Foyer à choisir', error:'Base familiale injoignable'};
-  s.textContent = labels[state.mode] || ''; s.dataset.m = state.mode === 'shared' ? 'shared' : (state.mode === 'local' || state.mode === 'error') ? 'local' : 'wait';
+  const offline = state.mode === 'shared' && store.backend === 'firebase' && navigator.onLine === false;
+  s.textContent = offline ? 'Hors connexion : modifications gardées ici' : (labels[state.mode] || ''); s.dataset.m = offline ? 'wait' : state.mode === 'shared' ? 'shared' : (state.mode === 'local' || state.mode === 'error') ? 'local' : 'wait';
   let msg = '';
   let link = '', btn = '';
   if (state.mode === 'nofamily') { msg = 'Choisis ton foyer pour retrouver les données de toute la famille.'; btn = '<button type="button" class="link" data-action="family">Choisir le foyer</button>'; }
@@ -2303,6 +2373,7 @@ function renderHome(){
     '<div class="xp">' + xpBar(lv) + '<p>' + lv.into + ' / ' + lv.need + ' points vers le niveau ' + (lv.level + 1) + '</p></div></section>';
 
   h += '<div class="home-grid"><div>';
+  h += onboardCard();
   const lateL = state.canWrite ? lateTasksOf(me) : [];
   if (lateL.length) h += '<section class="card"><header class="card-h">' + ico('bell', 20) + '<h2>À confirmer</h2><span class="muted">' + lateL.length + ' en retard</span></header>' +
     lateL.slice(0, 5).map(x => '<div class="latel"><span class="lt"><b>' + esc(x.title) + '</b><span>Prévue ' + esc(relDate(x.due).toLowerCase()) + '</span></span><button type="button" class="btn small primary" data-action="lateAsk" data-id="' + esc(x.id) + '">Fait ?</button></div>').join('') + '</section>';
@@ -2846,6 +2917,10 @@ document.addEventListener('click', ev => {
     case 'mealEdit': if (state.canWrite && validDate(el.dataset.date) && /^(midi|soir)$/.test(el.dataset.slot)) mealSheet(el.dataset.date, el.dataset.slot); break;
     case 'mealIdea': { const f = $('#sheetForm'); if (f) { f.elements.name.value = el.dataset.t || ''; if (el.dataset.i) f.elements.items.value = el.dataset.i; } break; }
     case 'mealShop': { const m = byId('repas', id); if (m && m.items && m.items.length && state.canWrite) shopAdd(m.items.join(',')).then(r => { if (r && r.added) toast(r.added + ' ingrédient' + (r.added > 1 ? 's ajoutés' : ' ajouté') + ' à la liste de courses' + (r.dup ? ' (' + r.dup + ' déjà dans la liste)' : '') + '.'); else if (r && r.dup) toast('Ces ingrédients sont déjà dans la liste de courses.'); }); break; }
+    case 'onboardHide': ui.onboardHidden = true; savePrefs(); renderAll(); break;
+    case 'onboardInvite': if (store.backend === 'firebase' && getFamilyCode()) inviteSheet(); break;
+    case 'onboardInvited': ui.onboardInvited = true; savePrefs(); closeSheet(); renderAll(); toast('Parfait : bienvenue dans la famille !'); break;
+    case 'inviteShare': if (navigator.share) navigator.share({title: 'Family Play', text: 'Rejoins notre foyer sur Family Play : ' + location.origin + location.pathname + '\nCode du foyer : ' + fmtCode(getFamilyCode())}).catch(() => {}); break;
     case 'feedback': feedbackSheet(); break;
     case 'foyerDelete': foyerDeleteSheet(); break;
     case 'lockOut': delete ui.lock; ui.meSet = false; savePrefs(); closeSheet(); renderAll(); break;
@@ -2872,6 +2947,7 @@ document.addEventListener('click', ev => {
     case 'histToggle': histAll = !histAll; renderAll(); break;
   }
 });
+['online', 'offline'].forEach(ev => window.addEventListener(ev, () => { renderChrome(); if (ev === 'online') toast('De retour en ligne.'); }));
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && sheet) closeSheet(); });
 // une liste collée (plusieurs lignes) devient plusieurs articles : un champ de texte simple supprimerait les retours à la ligne
 document.addEventListener('paste', ev => {
@@ -2879,7 +2955,10 @@ document.addEventListener('paste', ev => {
   const t = (ev.clipboardData && ev.clipboardData.getData('text')) || '';
   if (/\n/.test(t.trim())) { ev.preventDefault(); shopAdd(t); }
 });
-document.addEventListener('change', ev => { if (sheet && sheet.recipe && ev.target && ev.target.form && ev.target.form.id === 'sheetForm') recipeRefresh(); });
+document.addEventListener('change', ev => {
+  if (ev.target && ev.target.name === 'notifcat') {  // réglage immédiat : décoché = type coupé sur cet appareil
+    ui.notifMute = $$('input[name="notifcat"]').filter(i => !i.checked).map(i => i.value); savePrefs(); push.setMute(); return;
+  } if (sheet && sheet.recipe && ev.target && ev.target.form && ev.target.form.id === 'sheetForm') recipeRefresh(); });
 document.addEventListener('submit', ev => {
   if (!ev.target) return;
   if (ev.target.id === 'gateForm') gateSubmit(ev);

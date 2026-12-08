@@ -110,6 +110,9 @@ Demande l'accès à la production, ajoute les notes de version, envoie en examen
 
 **Autorisations** : notifications (Android 13 et plus : l'application les demande au moment d'activer les notifications).
 
+## Mettre à jour les règles et les fonctions
+Quand le dépôt change `firestore.rules` ou le dossier `functions/` (nouveaux types de notifications, avis, suppression du foyer), il faut les republier dans Cloud Shell : `cd ~/taches-foyer && git checkout main && git pull && npx -y firebase-tools@15 deploy --only functions,firestore --project taches-foyer --force`.
+
 ## Lire les avis des utilisateurs
 Les avis envoyés avec « Mon avis » (menu Plus, ou Réglages, Mes données) sont rangés dans la collection **`retours`** de Firestore : console Firebase, projet `taches-foyer`, Firestore Database, collection `retours` (type, message, note, écran, version, date). Ils sont anonymes. Les règles Firestore (`firestore.rules`) doivent être republiées pour autoriser cette collection.
 

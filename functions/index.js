@@ -20,7 +20,7 @@ const DEAD = ['messaging/registration-token-not-registered', 'messaging/invalid-
 async function deliver(code, messages){
   const db = getFirestore();
   const snap = await db.collection('foyers/' + code + '/devices').get();
-  const devices = snap.docs.map(d => ({ref: d.ref, token: d.get('token'), who: d.get('who')}));
+  const devices = snap.docs.map(d => ({ref: d.ref, token: d.get('token'), who: d.get('who'), mute: d.get('mute')}));
   const dead = new Set();
   for (const m of messages) {
     const tokens = Array.from(new Set(notify.pickDevices(devices, m).map(d => d.token)));
