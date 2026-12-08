@@ -23,5 +23,22 @@ service cloud.firestore {
       allow delete: if request.auth != null
         && code.matches('^[A-Z0-9]{12}$');
     }
+
+    // Avis des utilisateurs (idées, problèmes, compliments) : anonymes, écriture seule. Personne ne peut les relire
+    // depuis l'application ; on les lit dans la console Firebase (collection « retours »).
+    match /retours/{id} {
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['kind', 'rating', 'text', 'view', 'v', 'uid', 'at'])
+        && request.resource.data.keys().hasAll(['kind', 'text', 'uid', 'at'])
+        && request.resource.data.kind in ['idee', 'probleme', 'compliment']
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 1000
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.at is number
+        && (!('rating' in request.resource.data) || (request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 5))
+        && (!('view' in request.resource.data) || (request.resource.data.view is string && request.resource.data.view.size() < 20))
+        && (!('v' in request.resource.data) || (request.resource.data.v is string && request.resource.data.v.size() < 20));
+    }
   }
 }
