@@ -5,16 +5,18 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 
 const CODE = 'ABCD2345EFGH';
-const state = {devices: [], settings: null, sent: [], deleted: [], failToken: null, failCode: 'messaging/registration-token-not-registered', tasks: [], events: [], logged: new Set()};
+const state = {devices: [], settings: null, sent: [], deleted: [], failToken: null, failCode: 'messaging/registration-token-not-registered', tasks: [], codes: null, recDeleted: [], events: [], logged: new Set()};
 
 function stub(id, exports){ const f = require.resolve(id); require.cache[f] = {id: f, filename: f, loaded: true, exports}; }
 stub('firebase-admin/app', {initializeApp(){}});
 stub('firebase-admin/firestore', {getFirestore: () => ({
   collection: p => ({get: async () => ({docs: state.devices.map(d => ({ref: {delete: async () => { state.deleted.push(d.id); }}, get: k => d[k]}))})}),
   doc: p => ({
-    get: async () => ({exists: !!state.settings, data: () => state.settings}),
+    path: p,
+    get: async () => /\/settings\/codes$/.test(p) ? {exists: !!state.codes, data: () => state.codes} : {exists: !!state.settings, data: () => state.settings},
     create: async () => { if (state.logged.has(p)) { const e = new Error('6 ALREADY_EXISTS: Document already exists'); e.code = 6; throw e; } state.logged.add(p); }
   }),
+  recursiveDelete: async ref => { state.recDeleted.push(ref.path); },
   collectionGroup: name => { const q = {where: () => q, get: async () => ({docs: (name === 'events' ? state.events : state.tasks).map(t => ({id: t.id, data: () => t.data, ref: {parent: {parent: {id: t.code, parent: {id: t.parent || 'foyers'}}}}}))})}; return q; }
 })});
 stub('firebase-admin/messaging', {getMessaging: () => ({sendEachForMulticast: async msg => {
@@ -27,7 +29,7 @@ const ev = (before, after, code) => ({params: {code: code || CODE, id: 'x'}, dat
   before: {exists: !!before, data: () => before}, after: {exists: !!after, data: () => after}}});
 const reset = () => { state.tasks = []; state.events = []; state.logged = new Set(); state.devices = [
   {id: 'd1', token: 'tok-a', who: 'a'}, {id: 'd2', token: 'tok-b', who: 'b'}, {id: 'd3', token: 'tok-b2', who: 'b'}];
-  state.settings = {names: {a: 'Adao', b: 'Maman', c: 'Fille'}}; state.sent = []; state.deleted = []; state.failToken = null; };
+  state.settings = {names: {a: 'Adao', b: 'Maman', c: 'Fille'}}; state.sent = []; state.deleted = []; state.codes = null; state.recDeleted = []; state.failToken = null; };
 
 test('nouvelle tâche confiée : le responsable reçoit son message, les autres « nouvelle tâche », l\'auteur rien', async () => {
   reset();
@@ -169,5 +171,24 @@ test('autres messages : type « info », sans vibration imposée', async () => {
   await fns.notifyWeek.run(ev(null, {champions: ['a'], max: 7}));
   assert.deepEqual(state.sent[0].data, {kind: 'info'});
   assert.equal('vibrate' in state.sent[0].webpush.notification, false);
+});
+test('suppression du foyer : connexion, confirmation et code de l\'organisateur exigés, puis tout est effacé', async () => {
+  reset();
+  const call = (data, auth) => fns.deleteFoyer.run({data, auth: auth === undefined ? {uid: 'u1'} : auth});
+  await assert.rejects(call({code: CODE, confirm: 'SUPPRIMER'}, null), /Connexion requise/);
+  await assert.rejects(call({code: CODE}), /Confirmation manquante/);
+  await assert.rejects(call({code: 'zz', confirm: 'SUPPRIMER'}), /invalide/);
+  assert.deepEqual(state.recDeleted, []);
+  await call({code: CODE, confirm: 'SUPPRIMER'});   // ancien foyer sans codes
+  assert.deepEqual(state.recDeleted, ['foyers/' + CODE]);
+  state.recDeleted = []; state.codes = {admin: 'a', codes: {a: 'K7P2QX', b: 'MM3344'}};
+  await assert.rejects(call({code: CODE, confirm: 'SUPPRIMER', adminCode: 'MM3344'}), /organisateur/);
+  await assert.rejects(call({code: CODE, confirm: 'SUPPRIMER'}), /organisateur/);
+  assert.deepEqual(state.recDeleted, []);
+  await call({code: CODE, confirm: 'SUPPRIMER', adminCode: 'K7P2QX'});
+  assert.deepEqual(state.recDeleted, ['foyers/' + CODE]);
+  state.recDeleted = []; state.codes = null; state.settings = null;
+  await assert.rejects(call({code: CODE, confirm: 'SUPPRIMER'}), /Aucun foyer/);
+  assert.deepEqual(state.recDeleted, [], 'un foyer inconnu n\'efface rien');
 });
 function notifyLib(){ return require('./notify'); }

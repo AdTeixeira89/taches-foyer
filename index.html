@@ -112,6 +112,7 @@ main{max-width:980px;margin:0 auto;padding:12px 14px 96px}
 .meta{display:flex;flex-wrap:wrap;gap:2px 8px;font-size:12px;color:var(--muted);margin-top:1px}
 .tag{color:var(--primary)}
 .late{color:var(--late)}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .recipe-row{display:block;width:100%;text-align:left;padding:12px 4px;border-top:1px solid var(--line)}
 .shop-list>li:first-child .recipe-row{border-top:0}
 .recipe-row b{display:block;font-size:16px;margin-bottom:4px}
@@ -129,6 +130,7 @@ main{max-width:980px;margin:0 auto;padding:12px 14px 96px}
 .meal-slot:first-of-type{border-top:0}
 .meal-slot .sl{width:52px;flex:none;font-size:12.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .meal-slot .mm{flex:1;min-width:0;text-align:left;padding:11px 4px;overflow-wrap:anywhere;font-weight:600}
+.meal-slot .mm{border:0;background:none}
 .meal-slot .mm.empty{color:var(--muted);font-weight:500}
 .shop-add{display:flex;gap:8px}
 .shop-add input{flex:1;min-width:0}
@@ -283,11 +285,11 @@ select{color:var(--ink);font-family:inherit}
 
 /* ===== refonte : identité visuelle jeu familial ===== */
 :root{
-  --bg:#f6f5fd;--surface:#ffffff;--ink:#1e1b3a;--muted:#6b6a86;--line:#e8e6f5;
+  --bg:#f6f5fd;--surface:#ffffff;--ink:#1e1b3a;--muted:#605f7b;--line:#e8e6f5;
   --brand:#6c4cf1;--primary:#6c4cf1;--on-primary:#ffffff;--tint:#efecff;
   --c-a:#3d7bff;--c-b:#ff6f61;--c-c:#18bfae;--c-all:#8b86a8;
   --c-d:#f2a31b;--c-e:#d64fc0;--c-f:#7fb82a;--c-g:#18a9d6;--c-h:#a9774d;
-  --gold:#ffc83d;--done:#a9a6c0;--late:#d9482b;--scrim:rgba(20,15,50,.45);
+  --gold:#ffc83d;--done:#a9a6c0;--late:#b8351a;--scrim:rgba(20,15,50,.45);
   --grad:linear-gradient(135deg,#6c4cf1 0%,#3d7bff 100%);
   --shadow:0 6px 18px rgba(70,50,150,.10);
   --font:"Nunito",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
@@ -473,7 +475,7 @@ main{padding:14px 14px 110px;max-width:1080px}
 .by{display:flex;align-items:center;gap:6px;font-size:12.5px!important;font-weight:700;color:var(--muted)}
 .bc-s{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .status{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap}
-.s-avail{background:#d9f7f2;color:#0b7d71}.s-unlocked{background:var(--tint);color:var(--brand)}.s-used{background:#ecebf3;color:#7a7894}.s-wait{background:#fff0cf;color:#8a5b00}
+.s-avail{background:#d9f7f2;color:#086b61}.s-unlocked{background:var(--tint);color:var(--brand)}.s-used{background:#ecebf3;color:#7a7894}.s-wait{background:#fff0cf;color:#8a5b00}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .s-avail{background:#0f3b36;color:#5fe0d0}:root:not([data-theme="light"]) .s-used{background:#2a2750;color:#a9a6cc}:root:not([data-theme="light"]) .s-wait{background:#4a3a10;color:#ffd36a}}
 :root[data-theme="dark"] .s-avail{background:#0f3b36;color:#5fe0d0}:root[data-theme="dark"] .s-used{background:#2a2750;color:#a9a6cc}:root[data-theme="dark"] .s-wait{background:#4a3a10;color:#ffd36a}
 @media (max-width:420px){.bcard{flex-wrap:wrap}.bc-s{flex-direction:row;align-items:center;width:100%;justify-content:space-between}}
@@ -534,6 +536,8 @@ input[type=text],input[type=date],input[type=time],select,textarea{border-radius
   .card{padding:14px;border-radius:20px}
 }
 @media (min-width:900px){.banner{margin-left:224px}}
+/* écran tactile : cibles d'au moins 44 px (placé en dernier pour l'emporter sur les styles des composants) */
+@media (pointer:coarse){.chip,.btn.small,.mm{min-height:44px}.icon-btn{width:44px;height:44px}.btn.small{padding-block:0}}
 </style>
 </head>
 <body>
@@ -546,6 +550,7 @@ input[type=text],input[type=date],input[type=time],select,textarea{border-radius
 <p id="banner" class="banner" hidden></p>
 
 <main>
+  <h1 id="pageTitle" class="sr-only" hidden></h1>
   <section id="view-home" aria-label="Accueil" hidden><div id="homebody"></div></section>
 
   <section id="view-tasks" aria-label="Tâches">
@@ -624,6 +629,9 @@ const PREF_KEY = 'famille.prefs.v1';
 let ui = {view:'home', meSet:false, hiddenCols:{}, hideDone:true, status:'all', calMode:'month', me:'a', fx:{anim:true, sound:false}, celebrated:{}, missionShift:{}};
 try { const raw = localStorage.getItem(PREF_KEY); if (raw) ui = Object.assign(ui, JSON.parse(raw)); } catch(e) {}
 ui.fx = Object.assign({anim:true, sound:true}, ui.fx || {}); if (!ui.fx.chosen) ui.fx.sound = true;  // sons rigolos par défaut, tant que la personne n'a pas fait son choix dans les Réglages ui.celebrated = ui.celebrated || {}; ui.missionShift = ui.missionShift || {};
+// thème de l'appareil : automatique (réglage du téléphone), clair ou sombre
+function applyTheme(){ try { const t = ui.theme === 'light' || ui.theme === 'dark' ? ui.theme : ''; if (t) document.documentElement.setAttribute('data-theme', t); else document.documentElement.removeAttribute('data-theme'); } catch(e) {} }
+applyTheme();
 function savePrefs(){ try { localStorage.setItem(PREF_KEY, JSON.stringify(ui)); } catch(e) {} }
 
 /* ---------- état ---------- */
@@ -791,7 +799,7 @@ function codesBoxHtml(){
     activePeople().map(p => '<div class="crow"><span class="cn">' + avatar(p, 32) + '<span>' + esc(pname(p)) + '</span></span>' +
       (codesOf()[p] ? '<b class="code">' + esc(fmtPersonal(codesOf()[p])) + '</b><button type="button" class="btn small" data-action="codeNew" data-p="' + p + '">Nouveau code</button>' : '<span class="muted">en préparation…</span>') + '</div>').join('');
 }
-function refreshCodesBox(){ const b = $('#codesBox'); if (b) b.innerHTML = codesBoxHtml(); }
+function refreshCodesBox(){ const b = $('#codesBox'); if (b) b.innerHTML = codesBoxHtml(); const d = $('#dataBox'); if (d) d.innerHTML = dataBoxHtml(); }
 function renderGate(){
   const g = $('#gate');
   if (!g) return;
@@ -820,6 +828,43 @@ function maybeAskProfile(){
   if (ui.meSet || sheet) return;
   if (store.backend === 'firebase' && (!state.loaded.codes || state.codes || isNewFamily(getFamilyCode()))) return;
   profileSheet();
+}
+
+/* ---------- données et suppression du foyer (version familiale) ---------- */
+// La suppression passe par la fonction deleteFoyer (functions/) : elle efface tout ce qui est rangé sous foyers/<code>, y compris les jetons de notification.
+function dataBoxHtml(){
+  if (store.backend !== 'firebase' || state.mode !== 'shared') return '';
+  const canDelete = !usesCodes() || isAdmin();
+  return '<p class="sub" style="margin-top:0">Mes données</p>' +
+    '<p class="help">Les données du foyer sont enregistrées chez Google (Firebase). <a class="link" href="confidentialite.html" target="_blank" rel="noopener">Politique de confidentialité</a> · <a class="link" href="suppression.html" target="_blank" rel="noopener">Supprimer mes données</a></p>' +
+    (canDelete
+      ? '<button type="button" class="btn small danger" data-action="foyerDelete">Supprimer ce foyer et toutes ses données</button>'
+      : '<p class="help">Seul l’organisateur (' + esc(pname(state.codes.admin)) + ') peut supprimer le foyer. Pour retirer cet appareil du foyer : « Quitter ce profil » puis « Utiliser un autre foyer ».</p>');
+}
+async function foyerDeleteCall(code, adminCode){
+  const {app} = await firebaseBase();
+  const m = await import(FB_SDK + 'firebase-functions.js');
+  return m.httpsCallable(m.getFunctions(app, 'europe-west1'), 'deleteFoyer')({code, confirm: 'SUPPRIMER', adminCode: adminCode || ''});
+}
+function foyerDeleteSheet(){
+  if (!(store.backend === 'firebase' && state.mode === 'shared' && (!usesCodes() || isAdmin()))) return;
+  openSheet('Supprimer le foyer',
+    '<p class="help"><b>Cette action est définitive.</b> Toutes les données du foyer sont effacées pour tous ses membres : tâches, points, calendrier, listes de courses, repas, réglages, codes personnels et appareils enregistrés pour les notifications. Impossible de revenir en arrière.</p>' +
+    '<label class="fld"><span>Pour confirmer, écris SUPPRIMER</span><input type="text" name="confirm" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="SUPPRIMER"></label>' +
+    '<p class="help" id="delMsg" aria-live="polite"></p>' +
+    '<div class="sheet-actions"><button type="submit" class="btn danger">Supprimer définitivement</button><button type="button" class="btn" data-action="closeSheet">Annuler</button></div>',
+    async f => {
+      const msg = $('#delMsg');
+      if (val(f, 'confirm').toUpperCase() !== 'SUPPRIMER') { msg.textContent = 'Écris SUPPRIMER pour confirmer.'; return 'keep'; }
+      msg.textContent = 'Suppression en cours…';
+      try { await foyerDeleteCall(getFamilyCode(), usesCodes() && ui.lock ? ui.lock.c : ''); }
+      catch(e) { console.error(e); msg.textContent = (e && e.code === 'functions/permission-denied') ? 'Seul l’organisateur du foyer peut le supprimer.' : 'Suppression impossible : ' + ((e && e.message) || 'erreur') + '. Réessaie, ou écris-nous (voir « Supprimer mes données »).'; return 'keep'; }
+      // le foyer n'existe plus : cet appareil l'oublie
+      try { localStorage.removeItem(NOTIF_KEY); } catch(e) {}
+      delete ui.lock; ui.meSet = false; savePrefs(); setFamilyCode('');
+      closeSheet(); toast('Foyer supprimé.'); setTimeout(() => location.reload(), 900);
+      return 'keep';
+    });
 }
 
 /* ---------- notifications push (Firebase Cloud Messaging) ---------- */
@@ -945,6 +990,8 @@ const store = {
       try { applySettings(JSON.parse(localStorage.getItem('famille.local.settings') || 'null')); } catch(e) {}
     }
     renderAll();
+    // service worker de l'application (ouverture hors connexion + notifications) : version familiale en https seulement
+    if (store.backend === 'firebase' && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('firebase-messaging-sw.js').catch(() => {});
     setTimeout(maybeAskProfile, 500);
     // foyer tout juste créé : on ouvre les réglages pour remplacer les prénoms de démonstration et voir les codes
     if (created) setTimeout(() => { if (!sheet && state.canWrite) settingsSheet(); }, 800);
@@ -1213,12 +1260,19 @@ function taskCard(t, assign){
       artGlyph(taskGlyph(t.title), T.c, 48, tier === 5 ? 'crowned' : '') +
       '<span class="tbody"><span class="title">' + esc(t.title) + '</span><span class="chips">' + pills + '</span></span></button>' + av + '</li>';
 }
+let filtersOpen = false;
 function renderTasks(){
   const people = activePeople();
   const doneCount = state.tasks.filter(t => t.status === 'done').length;
   const vis = people.filter(p => !ui.hiddenCols[p]);
   const statusOpts = [['all','Toutes'],['todo','À faire'],['doing','En cours'],['done','Faites']];
+  // filtres repliés par défaut : une seule ligne (nombre de filtres actifs et résumé) ; le détail s'ouvre au toucher
+  const hiddenN = people.filter(p => ui.hiddenCols[p]).length, activeN = (ui.status !== 'all' ? 1 : 0) + (hiddenN ? 1 : 0) + (ui.hideDone ? 0 : 1);
+  const sum = [ui.status !== 'all' ? (statusOpts.filter(o => o[0] === ui.status)[0] || ['', ''])[1] : '', hiddenN ? hiddenN + ' colonne' + (hiddenN > 1 ? 's' : '') + ' masquée' + (hiddenN > 1 ? 's' : '') : '', ui.hideDone && doneCount ? doneCount + ' terminée' + (doneCount > 1 ? 's' : '') + ' masquée' + (doneCount > 1 ? 's' : '') : ''].filter(Boolean).join(' · ');
   $('#filters').innerHTML =
+    '<div class="bar-row"><button type="button" class="chip" data-action="toggleFilters" aria-expanded="' + filtersOpen + '" aria-controls="filterBox">Filtres' + (activeN ? ' (' + activeN + ')' : '') + ' ' + (filtersOpen ? '▴' : '▾') + '</button>' +
+      (sum && !filtersOpen ? '<span class="muted">' + esc(sum) + '</span>' : '') + '</div>' +
+    '<div id="filterBox"' + (filtersOpen ? '' : ' hidden') + '>' +
     '<div class="bar-row" role="group" aria-label="Colonnes affichées">' +
       people.map(p => '<button type="button" class="chip" data-action="toggleCol" data-p="' + p + '" aria-pressed="' + (!ui.hiddenCols[p]) + '">' + avatar(p, 28) + esc(pname(p)) + '</button>').join('') +
     '</div>' +
@@ -1226,7 +1280,7 @@ function renderTasks(){
       statusOpts.map(o => '<button type="button" class="chip" data-action="statusFilter" data-s="' + o[0] + '" aria-pressed="' + (ui.status === o[0]) + '">' + o[1] + '</button>').join('') +
       '<span class="sep"></span>' +
       '<button type="button" class="chip" data-action="toggleDone" aria-pressed="' + ui.hideDone + '">' + (ui.hideDone ? 'Terminées masquées (' + doneCount + ')' : 'Masquer les terminées') + '</button>' +
-    '</div>';
+    '</div></div>';
 
   const list = state.tasks.filter(t => {
     if (ui.status !== 'all' && t.status !== ui.status) return false;
@@ -1382,10 +1436,12 @@ function settingsSheet(addNew){
     '<label class="fld"><span>Récompense du défi</span><input type="text" name="collReward" maxlength="60" autocomplete="off" value="' + esc(s.collReward) + '"></label>' +
     '<div class="seg" style="margin:-6px 0 14px">' + ['Soirée pizza', 'Jeu de société', 'Sortie familiale'].map(r => '<button type="button" class="chip" data-action="rewardPreset" data-t="' + r + '">' + r + '</button>').join('') + '</div>' +
     '<p class="help" style="margin-bottom:4px">Sur cet appareil :</p>' +
+    '<div class="fld" style="margin-top:6px"><span class="lab">Thème</span>' + radios('theme', [['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']], ui.theme === 'light' || ui.theme === 'dark' ? ui.theme : 'auto') + '</div>' +
     '<label class="check"><input type="checkbox" name="animOn"' + (ui.fx.anim ? ' checked' : '') + '><span>Animations et confettis</span></label>' +
     '<label class="check"><input type="checkbox" name="soundOn"' + (ui.fx.sound ? ' checked' : '') + '><span>Sons rigolos</span></label>' +
     '<p style="margin:0 0 8px"><button type="button" class="btn small" data-action="soundTest">Écouter un exemple</button></p>' +
     '<p style="margin:10px 0 0"><button type="button" class="btn small" data-action="reload">Actualiser l’app</button> <span class="help">Sur téléphone, tu peux aussi tirer la page vers le bas.</span></p>' +
+    (store.backend === 'firebase' && state.mode === 'shared' ? '<div class="fld" id="dataBox" style="margin-top:14px">' + dataBoxHtml() + '</div>' : '') +
     (push.configured() ? '<div class="fld" id="notifBox" style="margin-top:10px">' + notifBoxHtml() + '</div>' : '') +
     (store.backend === 'firebase'
       ? '<p class="help" style="margin-top:12px">Foyer partagé, code <b>' + esc(fmtCode(getFamilyCode())) + '</b>. Sur un autre téléphone, ouvre ce même lien et entre ce code. <button type="button" class="link" data-action="family">Gérer le foyer</button></p>'
@@ -1395,7 +1451,7 @@ function settingsSheet(addNew){
     '<div class="sheet-actions"><button type="submit" class="btn primary">Enregistrer</button></div>';
   openSheet('Réglages', body, async f => {
     const names = {a: val(f,'n_a') || 'Parent 1', b: val(f,'n_b') || 'Parent 2', c: val(f,'n_c') || 'Enfant'};
-    ui.fx = {anim: f.elements.animOn.checked, sound: f.elements.soundOn.checked, chosen: true}; savePrefs();
+    ui.fx = {anim: f.elements.animOn.checked, sound: f.elements.soundOn.checked, chosen: true}; ui.theme = radio(f, 'theme') || 'auto'; applyTheme(); savePrefs();
     const goalV = Math.min(99, Math.max(1, parseInt(val(f, 'goal'), 10) || 20));
     const avatars = {}; BASE_PEOPLE.forEach(p => { avatars[p] = radio(f, 'av_' + p) || state.settings.avatars[p]; });
     const members = $$('.mrow', f).map((row, i) => { const id = row.dataset.id; return {id, name: val(f, 'mn_' + id) || 'Membre ' + (i + 1), avatar: radio(f, 'mav_' + id) || DEFAULT_EXTRA_AVATARS[i % DEFAULT_EXTRA_AVATARS.length], on: f.elements['mon_' + id].checked}; });
@@ -1422,6 +1478,7 @@ function renderChrome(){
   $('#btnMe').innerHTML = avatar(meOf(), 40);
   $('#btnMe').setAttribute('aria-label', lockedWho() ? 'Mon profil' : 'Changer de profil');
   VIEWS.forEach(v => { const el = $('#view-' + v); if (el) el.hidden = v !== ui.view; });
+  const pt = $('#pageTitle'); if (pt) { const n = NAV.filter(x => x[0] === ui.view)[0]; pt.hidden = ui.view === 'home'; pt.textContent = n ? n[1] : ''; }
   renderNav();
 }
 function renderAll(){
@@ -1432,7 +1489,7 @@ function renderAll(){
   renderGate(); ensureCodes();
   finalizeWeeks(); maybeCelebrate(); openDeepLate();
 }
-function setView(v){ ui.view = v; savePrefs(); renderAll(); window.scrollTo(0, 0); }
+function setView(v){ if (v === 'meals') mealsScroll = true; ui.view = v; savePrefs(); renderAll(); window.scrollTo(0, 0); }
 
 /* ---------- jeu : points, champion, pacte, défis ---------- */
 const LEVELS = [[1,'Petite · 1'],[2,'Normale · 2'],[3,'Importante · 3'],[5,'Grosse corvée · 5']];
@@ -1964,9 +2021,10 @@ function ico(name, size){
 
 /* ===== navigation ===== */
 const VIEWS = ['home','tasks','fun','wheel','bonus','family','history','cal','shop','meals'];
-const NAV = [['home','Accueil','home'], ['tasks','Tâches','list'], ['fun','Défis','flame'], ['wheel','Roulette','wheel'], ['bonus','Bonus','gift'],
-  ['family','Famille','users'], ['cal','Calendrier','cal'], ['meals','Repas','fork'], ['shop','Courses','cart'], ['history','Historique','clock']];
-const BOTTOM = ['home','tasks','fun','wheel','bonus'];
+const NAV = [['home','Accueil','home'], ['tasks','Tâches','list'], ['shop','Courses','cart'], ['meals','Repas','fork'], ['fun','Défis','flame'], ['wheel','Roulette','wheel'], ['bonus','Bonus','gift'],
+  ['family','Famille','users'], ['cal','Calendrier','cal'], ['history','Historique','clock']];
+// barre du bas : ce qu'on utilise tous les jours ; le reste (jeux, famille, calendrier, historique) est dans « Plus »
+const BOTTOM = ['home','tasks','shop','meals'];
 function renderNav(){
   const item = (n, cls) => '<button type="button" class="' + cls + '" data-action="tab" data-v="' + n[0] + '"' + (ui.view === n[0] ? ' aria-current="page"' : '') + '>' + ico(n[2], 22) + '<span>' + n[1] + '</span></button>';
   $('#tabs').innerHTML = NAV.filter(n => BOTTOM.indexOf(n[0]) >= 0).map(n => item(n, 'nav-i')).join('') +
@@ -2032,7 +2090,7 @@ const weekRowFmt = w => weekLabel(w);
 let histAll = false;
 const revealing = new Set();
 const visibleSpins = () => state.spins.filter(s => !revealing.has(s.id));
-function xpBar(info){ return '<div class="xpbar" role="progressbar" aria-valuemin="0" aria-valuemax="' + info.need + '" aria-valuenow="' + info.into + '"><b style="width:' + info.pct + '%"></b></div>'; }
+function xpBar(info){ return '<div class="xpbar" role="progressbar" aria-label="Progression vers le niveau suivant" aria-valuemin="0" aria-valuemax="' + info.need + '" aria-valuenow="' + info.into + '"><b style="width:' + info.pct + '%"></b></div>'; }
 function bcard(o){
   return '<article class="bcard">' + o.art + '<div class="bc-b"><h3>' + esc(o.title) + '</h3>' + (o.desc ? '<p>' + esc(o.desc) + '</p>' : '') +
     (o.cond ? '<p class="muted">' + esc(o.cond) + '</p>' : '') + (o.who ? '<p class="by">' + avatar(o.who, 28) + '<span>' + esc(pname(o.who)) + '</span></p>' : '') + '</div>' +
@@ -2042,7 +2100,7 @@ function collectiveCard(){
   const wk = curWeek(), n = countOf(wk), g = goalOf(), pct = Math.min(100, Math.round(n / g * 100)), reached = n >= g;
   return '<section class="card"><header class="card-h">' + IC.star(20) + '<h2>Défi de la famille</h2><span class="muted">cette semaine</span></header>' +
     '<div class="goal">' + art(rewardArt(state.settings.collReward), 56) + '<div class="goal-b"><p class="big">' + n + ' / ' + g + ' tâches terminées</p>' +
-    '<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="' + g + '" aria-valuenow="' + Math.min(n, g) + '"><b style="width:' + pct + '%"></b></div>' +
+    '<div class="prog" role="progressbar" aria-label="Défi de la famille" aria-valuemin="0" aria-valuemax="' + g + '" aria-valuenow="' + Math.min(n, g) + '"><b style="width:' + pct + '%"></b></div>' +
     '<p class="muted">' + (reached ? 'Débloqué : ' : 'Récompense à débloquer : ') + esc(state.settings.collReward) + '</p></div></div></section>';
 }
 function pactCard(){
@@ -2212,7 +2270,7 @@ function renderHome(){
   if (lateL.length) h += '<section class="card"><header class="card-h">' + ico('bell', 20) + '<h2>À confirmer</h2><span class="muted">' + lateL.length + ' en retard</span></header>' +
     lateL.slice(0, 5).map(x => '<div class="latel"><span class="lt"><b>' + esc(x.title) + '</b><span>Prévue ' + esc(relDate(x.due).toLowerCase()) + '</span></span><button type="button" class="btn small primary" data-action="lateAsk" data-id="' + esc(x.id) + '">Fait ?</button></div>').join('') + '</section>';
   h += '<section class="card"><header class="card-h">' + IC.flame(20) + '<h2>Aujourd’hui</h2><span class="muted">' + doneToday + ' terminée' + (doneToday > 1 ? 's' : '') + ' sur ' + tot + '</span></header>' +
-    (tot ? '<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><b style="width:' + pct + '%"></b></div>' : '') +
+    (tot ? '<div class="prog" role="progressbar" aria-label="Tâches du jour terminées" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><b style="width:' + pct + '%"></b></div>' : '') +
     (dueNow.length ? '<ul class="list">' + dueNow.slice(0, 4).map(x => taskCard(x, false)).join('') + '</ul>' + (dueNow.length > 4 ? '<p class="muted">et ' + (dueNow.length - 4) + ' autre' + (dueNow.length > 5 ? 's' : '') + '</p>' : '')
       : '<p class="muted">' + (doneToday ? 'Tout est fait pour aujourd’hui. Bravo !' : 'Rien de prévu aujourd’hui. Profites-en, ou prends une tâche « À prendre ».') + '</p>') +
     '<button type="button" class="btn" data-action="tab" data-v="tasks">Voir toutes mes tâches</button></section>';
@@ -2369,7 +2427,7 @@ function orderSheet(){
   const c = byId('courses', orderIds[orderPos]), a = (AISLES.filter(x => x[0] === (c.aisle || 'autre'))[0] || ['', 'Autres'])[1];
   openSheet('Commande au drive',
     '<p class="help" style="margin:0">Article ' + (orderPos + 1) + ' sur ' + orderIds.length + ' · ' + esc(a) + '</p>' +
-    '<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="' + orderIds.length + '" aria-valuenow="' + orderPos + '"><b style="width:' + Math.round(orderPos / orderIds.length * 100) + '%"></b></div>' +
+    '<div class="prog" role="progressbar" aria-label="Commande au drive" aria-valuemin="0" aria-valuemax="' + orderIds.length + '" aria-valuenow="' + orderPos + '"><b style="width:' + Math.round(orderPos / orderIds.length * 100) + '%"></b></div>' +
     '<p class="order-name">' + esc(c.name) + '</p>' +
     '<div class="late-opts">' +
     '<button type="button" class="btn" data-action="orderSearch" data-id="' + esc(c.id) + '">' + ico('search', 16) + ' ' + (driveUrl() ? 'Chercher sur mon drive' : 'Choisir mon drive') + '</button>' +
@@ -2582,7 +2640,7 @@ function recipeRefresh(){
 // {date, slot: 'midi'|'soir', name, items: [ingrédients], by, at}. Affichage : midi, soir ou les deux (réglage d'appareil).
 const SLOTS = [['midi', 'Midi'], ['soir', 'Soir']];
 const MEAL_IDEAS = ['Pâtes', 'Soupe et pain', 'Omelette et salade', 'Pizza maison', 'Riz et légumes', 'Poisson et légumes', 'Crêpes', 'Salade composée'];
-let mealWeek = null;
+let mealWeek = null, mealsScroll = true;
 const mealId = (date, slot) => date + '_' + slot;
 const mealsShown = () => ui.mealSlots === 'midi' ? ['midi'] : ui.mealSlots === 'soir' ? ['soir'] : ['midi', 'soir'];
 function mealItems(txt){ return Array.from(new Set(String(txt || '').split(/[,;\n]+/).map(x => x.trim().replace(/\s+/g, ' ').slice(0, 60)).filter(Boolean))).slice(0, 20); }
@@ -2612,7 +2670,7 @@ function renderMeals(){
   const start = parseYmd(mealWeek), today = todayStr(), shown = mealsShown();
   let h = '<section class="card"><header class="card-h">' + ico('fork', 20) + '<h2>Repas de la semaine</h2></header>' +
     '<div class="cal-bar" style="margin:0 0 8px"><button type="button" class="btn small" data-action="mealPrev" aria-label="Semaine précédente">‹</button>' +
-    '<b style="flex:1;text-align:center">' + esc(weekLabel(mealWeek)) + (mealWeek === curWeek() ? ' · cette semaine' : '') + '</b>' +
+    '<b style="flex:1;text-align:center;line-height:1.25">' + esc(weekLabel(mealWeek)) + (mealWeek === curWeek() ? '<br><span class="muted" style="font-weight:600">cette semaine</span>' : '') + '</b>' +
     '<button type="button" class="btn small" data-action="mealNext" aria-label="Semaine suivante">›</button></div>' +
     '<p style="margin:0 0 10px"><button type="button" class="btn small" data-action="recipeList">' + ico('book', 16) + ' Idées de recettes</button></p>' +
     '<div class="bar-row" role="group" aria-label="Moments affichés">' + [['both', 'Midi et soir'], ['midi', 'Midi'], ['soir', 'Soir']].map(o => '<button type="button" class="chip" data-action="mealSlots" data-s="' + o[0] + '" aria-pressed="' + ((ui.mealSlots || 'both') === o[0]) + '">' + o[1] + '</button>').join('') + '</div></section>';
@@ -2627,6 +2685,9 @@ function renderMeals(){
       }).join('') + '</section>';
   }
   $('#mealsbody').innerHTML = h;
+  // à l'ouverture de la vue, on amène le jour d'aujourd'hui en haut de l'écran
+  const td = $('.meal-day.today');
+  if (td && mealsScroll) { mealsScroll = false; setTimeout(() => { const t = $('.meal-day.today'); if (t && ui.view === 'meals' && !sheet) window.scrollTo(0, Math.max(0, t.getBoundingClientRect().top + (window.scrollY || 0) - 72)); }, 120); }
 }
 function mealsToday(){
   const d = todayStr(), l = SLOTS.map(x => [x, byId('repas', mealId(d, x[0]))]).filter(x => x[1]);
@@ -2671,6 +2732,7 @@ document.addEventListener('click', ev => {
     case 'cycle': { const t = byId('tasks', id); if (t) setStatus(t, NEXT[STATUS[t.status] ? t.status : 'todo']); break; }
     case 'assign': { const t = byId('tasks', id); if (t) run(() => store.set('tasks', id, Object.assign(withOwners(strip(t), [el.dataset.p]), {tookFromPool: true, by: meOf()}))); break; }
     case 'toggleCol': ui.hiddenCols[el.dataset.p] = !ui.hiddenCols[el.dataset.p]; savePrefs(); renderTasks(); break;
+    case 'toggleFilters': filtersOpen = !filtersOpen; renderTasks(); break;
     case 'statusFilter': ui.status = el.dataset.s; savePrefs(); renderTasks(); break;
     case 'toggleDone': ui.hideDone = !ui.hideDone; savePrefs(); renderTasks(); break;
     case 'settings': if (state.canWrite) settingsSheet(); else if (state.mode === 'nofamily') familySheet(); else toast('Lecture seule.'); break;
@@ -2747,6 +2809,7 @@ document.addEventListener('click', ev => {
     case 'mealEdit': if (state.canWrite && validDate(el.dataset.date) && /^(midi|soir)$/.test(el.dataset.slot)) mealSheet(el.dataset.date, el.dataset.slot); break;
     case 'mealIdea': { const f = $('#sheetForm'); if (f) { f.elements.name.value = el.dataset.t || ''; if (el.dataset.i) f.elements.items.value = el.dataset.i; } break; }
     case 'mealShop': { const m = byId('repas', id); if (m && m.items && m.items.length && state.canWrite) shopAdd(m.items.join(',')).then(r => { if (r && r.added) toast(r.added + ' ingrédient' + (r.added > 1 ? 's ajoutés' : ' ajouté') + ' à la liste de courses' + (r.dup ? ' (' + r.dup + ' déjà dans la liste)' : '') + '.'); else if (r && r.dup) toast('Ces ingrédients sont déjà dans la liste de courses.'); }); break; }
+    case 'foyerDelete': foyerDeleteSheet(); break;
     case 'lockOut': delete ui.lock; ui.meSet = false; savePrefs(); closeSheet(); renderAll(); break;
     case 'leaveFamily': if (window.confirm('Quitter ce foyer sur cet appareil ? Il faudra son code pour y revenir.')) { delete ui.lock; ui.meSet = false; savePrefs(); setFamilyCode(''); location.reload(); } break;
     case 'codesOn': {
