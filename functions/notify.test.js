@@ -2,13 +2,15 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const n = require('./notify');
-const nameOf = n.nameResolver({names: {a: 'Adao', b: 'Maman', c: 'Fille'}, members: [{id: 'mx1', name: 'Mamie'}]});
+const nameOf = n.nameResolver({names: {a: 'Papa', b: 'Maman', c: 'Fille'}, members: [{id: 'mx1', name: 'Mamie'}]});
 
 test('prénoms : base, membres ajoutés, inconnu', () => {
-  assert.equal(nameOf('a'), 'Adao');
+  assert.equal(nameOf('a'), 'Papa');
   assert.equal(nameOf('mx1'), 'Mamie');
   assert.equal(nameOf('zzz'), 'Quelqu’un');
-  assert.equal(n.nameResolver(null)('b'), 'Parent 2');
+  assert.equal(n.nameResolver(null)('b'), 'Maman');
+  assert.equal(n.nameResolver(null)('a'), 'Papa');
+  assert.equal(n.nameResolver(null)('c'), 'Enfant 1');
 });
 
 const NOW = 1000000000000, fresh = {createdAt: NOW - 1000};
@@ -18,10 +20,10 @@ test('nouvelle tâche confiée à quelqu\'un : le responsable reçoit un message
   const r = create({owner: 'b'});
   assert.equal(r.length, 2);
   assert.deepEqual(r[0].to, ['b']);
-  assert.match(r[0].body, /Adao te confie « Linge »/);
+  assert.match(r[0].body, /Papa te confie « Linge »/);
   assert.equal(r[1].to, 'all');
   assert.deepEqual(r[1].except, ['a', 'b'], 'ni l\'auteur ni le responsable (déjà prévenu)');
-  assert.match(r[1].body, /Adao a ajouté « Linge » pour Maman/);
+  assert.match(r[1].body, /Papa a ajouté « Linge » pour Maman/);
 });
 test('nouvelle tâche « à prendre » : tout le monde sauf l\'auteur', () => {
   const r = create({owner: ''});
@@ -35,7 +37,7 @@ test('nouvelle tâche qu\'on se donne : les autres sont prévenus, pas l\'auteur
   const r = create({owner: 'a'});
   assert.equal(r.length, 1);
   assert.deepEqual(r[0].except, ['a']);
-  assert.equal(r[0].body, 'Adao a ajouté « Linge ».');
+  assert.equal(r[0].body, 'Papa a ajouté « Linge ».');
 });
 test('création : rien sans auteur, sans date, trop ancienne, ou déjà terminée', () => {
   assert.equal(create({owner: 'b', by: undefined}).length, 0);
@@ -65,7 +67,7 @@ test('joker échange : demande puis réponse', () => {
   const j = {kind: 'swap', who: 'a', to: 'b', taskTitle: 'Linge', status: 'pending'};
   const ask = n.planJoker(null, j, nameOf);
   assert.deepEqual(ask[0].to, ['b']);
-  assert.match(ask[0].body, /Adao aimerait te passer « Linge »/);
+  assert.match(ask[0].body, /Papa aimerait te passer « Linge »/);
   const ok = n.planJoker(j, Object.assign({}, j, {status: 'accepted'}), nameOf);
   assert.deepEqual(ok[0].to, ['a']);
   assert.equal(ok[0].title, 'Échange accepté');
@@ -107,7 +109,7 @@ test('date invalide : pas de date dans le message', () => {
 test('champion de la semaine : toute la famille, égalité incluse', () => {
   const r = n.planWeek(null, {champions: ['a', 'mx1'], max: 12}, nameOf);
   assert.equal(r[0].to, 'all');
-  assert.match(r[0].body, /Adao et Mamie \(12 pts\)/);
+  assert.match(r[0].body, /Papa et Mamie \(12 pts\)/);
   assert.equal(n.planWeek(null, {champions: [], max: 0}, nameOf).length, 0);
   assert.equal(n.planWeek({champions: ['a']}, {champions: ['a']}, nameOf).length, 0);
 });
@@ -172,7 +174,7 @@ test('plusieurs responsables : chacun reçoit son message avec les autres, les a
   const r = create({owner: 'b', owners: ['b', 'c', 'mx1']});
   const perso = r.filter(m => m.to !== 'all');
   assert.deepEqual(perso.map(m => m.to[0]), ['b', 'c', 'mx1']);
-  assert.match(perso[0].body, /Adao te confie « Linge » avec Fille et/);
+  assert.match(perso[0].body, /Papa te confie « Linge » avec Fille et/);
   assert.equal(perso[0].body.includes('Maman'), false, 'on ne cite pas la personne elle-même');
   const all = r.find(m => m.to === 'all');
   assert.deepEqual(all.except, ['a', 'b', 'c', 'mx1']);
@@ -181,14 +183,14 @@ test('plusieurs responsables : chacun reçoit son message avec les autres, les a
 test('auteur parmi plusieurs responsables : il n\'est pas prévenu', () => {
   const r = create({owner: 'a', owners: ['a', 'b']});
   assert.deepEqual(r.filter(m => m.to !== 'all').map(m => m.to[0]), ['b']);
-  assert.match(r[0].body, /avec Adao/);
+  assert.match(r[0].body, /avec Papa/);
   assert.deepEqual(r.find(m => m.to === 'all').except, ['a', 'b']);
 });
 test('responsable ajouté plus tard à une tâche : seul le nouveau est prévenu', () => {
   const r = n.planTask({owner: 'a', title: 'T'}, {title: 'T', owner: 'a', owners: ['a', 'b'], by: 'a', status: 'todo'}, nameOf);
   assert.equal(r.length, 1);
   assert.deepEqual(r[0].to, ['b']);
-  assert.match(r[0].body, /avec Adao/);
+  assert.match(r[0].body, /avec Papa/);
   assert.equal(n.planTask({owners: ['a', 'b'], title: 'T'}, {title: 'T', owner: 'a', owners: ['a', 'b'], by: 'a', status: 'doing'}, nameOf).length, 0);
 });
 test('rappel d\'une tâche à plusieurs responsables : tous prévenus', () => {
@@ -238,7 +240,7 @@ test('tâche terminée : tous les autres sont prévenus, pas celui qui a validé
 });
 test('tâche terminée à plusieurs : tous les participants nommés, points chacun', () => {
   const r = n.planTask({title: 'Garage', owner: 'a', owners: ['a', 'c'], status: 'todo'}, {title: 'Garage', owner: 'a', owners: ['a', 'c'], status: 'done', doneBy: 'a', pts: 2}, nameOf);
-  assert.match(r[0].body, /Adao et Fille ont terminé « Garage » · \+2 pts chacun/);
+  assert.match(r[0].body, /Papa et Fille ont terminé « Garage » · \+2 pts chacun/);
   assert.equal(r[0].except, 'a');
 });
 test('tâche terminée : rien à la création, ni si elle était déjà terminée, ni quand elle est rouverte', () => {

@@ -653,12 +653,12 @@ function mergeSettings(d){
   // membres supplémentaires (facultatif : les anciens réglages n'en ont pas)
   const members = (d && Array.isArray(d.members) ? d.members : []).filter(m => m && /^m[a-z0-9]{2,16}$/.test(String(m.id))).slice(0, MAX_EXTRA).map((m, i) => ({
     id: String(m.id),
-    name: String(m.name || '').trim().slice(0, 24) || 'Membre ' + (i + 1),
+    name: String(m.name || '').trim().slice(0, 24) || (i === 0 ? 'Enfant 2' : 'Membre ' + (i + 1)),
     avatar: /^(fox|cat|owl|bear|rabbit|panda)$/.test(m.avatar) ? m.avatar : DEFAULT_EXTRA_AVATARS[i % DEFAULT_EXTRA_AVATARS.length],
     on: m.on !== false
   }));
   const s = {
-    names: {a: n.a || 'Parent 1', b: n.b || 'Parent 2', c: n.c || 'Enfant'},
+    names: {a: n.a || 'Papa', b: n.b || 'Maman', c: n.c || 'Enfant 1'},
     daughterOn: d && typeof d.daughterOn === 'boolean' ? d.daughterOn : true,
     goal: d && Number(d.goal) > 0 ? Number(d.goal) : 20,
     collReward: (d && d.collReward) || 'Soirée pizza',
@@ -886,10 +886,10 @@ function foyerDeleteSheet(){
 }
 
 /* ---------- pour bien démarrer (version familiale) : quatre étapes sur l'accueil ---------- */
-const DEMO_NAMES = {a: 'Parent 1', b: 'Parent 2', c: 'Enfant'};
+const DEMO_NAMES = {a: ['Papa', 'Parent 1'], b: ['Maman', 'Parent 2'], c: ['Enfant 1', 'Enfant']};
 function onboardSteps(){
   const me = meOf();
-  const named = ['a', 'b', 'c'].some(k => state.settings.names[k] !== DEMO_NAMES[k]) || state.settings.members.length > 0;
+  const named = ['a', 'b', 'c'].some(k => DEMO_NAMES[k].indexOf(state.settings.names[k]) < 0) || state.settings.members.length > 0;
   // la famille est considérée comme invitée dès qu'un autre membre agit (tâche ajoutée ou points gagnés), sans attendre un clic
   const others = state.tasks.some(t => t.by && t.by !== me) || state.points.some(x => x.who !== me);
   const steps = [
@@ -1119,21 +1119,14 @@ const store = {
       if (!state.codes) maybeAskProfile();
     }, onDbError);
   },
-  // nouveau foyer : on y recopie ce qui avait été saisi en mode local sur cet appareil (rien n'est effacé)
+  // nouveau foyer : toujours vierge (prénoms de départ, aucune tâche). Ce qui reste dans le stockage local de l'appareil n'y est pas recopié, et rien n'est effacé.
   async seedNewFamily(){
-    let local = null;
-    try { local = JSON.parse(localStorage.getItem('famille.local.settings') || 'null'); } catch(e) {}
-    await this.db.doc('settings/family').set(mergeSettings(local));
+    await this.db.doc('settings/family').set(mergeSettings(null));
     // le créateur est l'organisateur (profil « a ») : un code personnel par profil de départ, cet appareil est relié au profil « a »
     const codes = {};
     ['a', 'b', 'c'].forEach(id => { codes[id] = newPersonalCode(Object.keys(codes).map(k => codes[k])); });
     setLock('a', codes.a);
     await this.db.doc('settings/codes').set({admin: 'a', codes});
-    for (const c of COLS) {
-      let rows = [];
-      try { rows = JSON.parse(localStorage.getItem('famille.local.' + c) || '[]'); } catch(e) {}
-      for (const r of rows) if (r && r.id) await this.db.collection(c).doc(String(r.id)).set(strip(r));
-    }
   },
   localSave(c){ try { localStorage.setItem('famille.local.' + c, JSON.stringify(state[c])); } catch(e) {} },
   async set(col, id, data){
@@ -1520,7 +1513,7 @@ function addMemberRow(){
   if (!box) return;
   const n = $$('.mrow', box).length;
   if (n >= MAX_EXTRA) { toast('Maximum atteint : ' + (BASE_PEOPLE.length + MAX_EXTRA) + ' membres.'); return; }
-  const m = {id: 'm' + uid(), name: '', avatar: DEFAULT_EXTRA_AVATARS[n % DEFAULT_EXTRA_AVATARS.length], on: true};
+  const m = {id: 'm' + uid(), name: n === 0 ? 'Enfant 2' : '', avatar: DEFAULT_EXTRA_AVATARS[n % DEFAULT_EXTRA_AVATARS.length], on: true};
   box.insertAdjacentHTML('beforeend', memberRowHtml(m, n));
   const last = $$('.mrow input[type=text]', box).pop();
   if (last) last.focus();
@@ -1554,11 +1547,11 @@ function settingsSheet(addNew){
         : '<p class="help" style="margin-top:12px">Ici, les données restent sur cet appareil. <a class="link" href="' + esc(SHARED_URL) + '" target="_top" rel="noopener">Ouvrir la version familiale</a></p>') +
     '<div class="sheet-actions"><button type="submit" class="btn primary">Enregistrer</button></div>';
   openSheet('Réglages', body, async f => {
-    const names = {a: val(f,'n_a') || 'Parent 1', b: val(f,'n_b') || 'Parent 2', c: val(f,'n_c') || 'Enfant'};
+    const names = {a: val(f,'n_a') || 'Papa', b: val(f,'n_b') || 'Maman', c: val(f,'n_c') || 'Enfant 1'};
     ui.fx = {anim: f.elements.animOn.checked, sound: f.elements.soundOn.checked, chosen: true}; ui.theme = radio(f, 'theme') || 'auto'; applyTheme(); savePrefs();
     const goalV = Math.min(99, Math.max(1, parseInt(val(f, 'goal'), 10) || 20));
     const avatars = {}; BASE_PEOPLE.forEach(p => { avatars[p] = radio(f, 'av_' + p) || state.settings.avatars[p]; });
-    const members = $$('.mrow', f).map((row, i) => { const id = row.dataset.id; return {id, name: val(f, 'mn_' + id) || 'Membre ' + (i + 1), avatar: radio(f, 'mav_' + id) || DEFAULT_EXTRA_AVATARS[i % DEFAULT_EXTRA_AVATARS.length], on: f.elements['mon_' + id].checked}; });
+    const members = $$('.mrow', f).map((row, i) => { const id = row.dataset.id; return {id, name: val(f, 'mn_' + id) || (i === 0 ? 'Enfant 2' : 'Membre ' + (i + 1)), avatar: radio(f, 'mav_' + id) || DEFAULT_EXTRA_AVATARS[i % DEFAULT_EXTRA_AVATARS.length], on: f.elements['mon_' + id].checked}; });
     return run(() => store.saveSettings({names, daughterOn: f.elements.daughterOn.checked, goal: goalV, collReward: val(f, 'collReward') || 'Soirée pizza', avatars, members}));
   });
   if (addNew) addMemberRow();

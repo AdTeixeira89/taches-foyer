@@ -29,7 +29,7 @@ const ev = (before, after, code) => ({params: {code: code || CODE, id: 'x'}, dat
   before: {exists: !!before, data: () => before}, after: {exists: !!after, data: () => after}}});
 const reset = () => { state.tasks = []; state.events = []; state.logged = new Set(); state.devices = [
   {id: 'd1', token: 'tok-a', who: 'a'}, {id: 'd2', token: 'tok-b', who: 'b'}, {id: 'd3', token: 'tok-b2', who: 'b'}];
-  state.settings = {names: {a: 'Adao', b: 'Maman', c: 'Fille'}}; state.sent = []; state.deleted = []; state.codes = null; state.recDeleted = []; state.failToken = null; };
+  state.settings = {names: {a: 'Papa', b: 'Maman', c: 'Fille'}}; state.sent = []; state.deleted = []; state.codes = null; state.recDeleted = []; state.failToken = null; };
 
 test('nouvelle tâche confiée : le responsable reçoit son message, les autres « nouvelle tâche », l\'auteur rien', async () => {
   reset();
@@ -38,9 +38,9 @@ test('nouvelle tâche confiée : le responsable reçoit son message, les autres 
   assert.equal(state.sent.length, 2);
   const pour = state.sent.find(m => m.notification.title === 'Une tâche pour toi'), autres = state.sent.find(m => m.notification.title === 'Nouvelle tâche');
   assert.deepEqual(pour.tokens, ['tok-b', 'tok-b2']);
-  assert.match(pour.notification.body, /Adao te confie « Linge »/);
+  assert.match(pour.notification.body, /Papa te confie « Linge »/);
   assert.deepEqual(autres.tokens, ['tok-c']);
-  assert.match(autres.notification.body, /Adao a ajouté « Linge » pour Maman/);
+  assert.match(autres.notification.body, /Papa a ajouté « Linge » pour Maman/);
   assert.equal(pour.webpush.fcmOptions.link, 'https://adteixeira89.github.io/taches-foyer/');
 });
 test('nouvelle tâche « à prendre » : tous les téléphones sauf ceux de l\'auteur', async () => {
