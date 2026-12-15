@@ -11,7 +11,7 @@
 <main>
 <p><a href="./">← Retour à Family Play</a></p>
 <h1>Politique de confidentialité</h1>
-<p class="muted">Application Family Play · dernière mise à jour : 7 décembre 2026</p>
+<p class="muted">Application Family Play · dernière mise à jour : 15 décembre 2026</p>
 
 <div class="card">
 <p><b>En bref.</b> Family Play sert à organiser la vie d'une famille (tâches, calendrier, points, courses, repas). Elle ne contient <b>aucune publicité</b>, aucun outil de mesure d'audience ni de suivi, et nous ne vendons ni ne partageons vos données. Elle ne demande ni nom complet, ni adresse e-mail, ni numéro de téléphone, ni position.</p>
@@ -25,6 +25,8 @@ Contact : <span class="todo">[adresse e-mail de contact à renseigner]</span></p
 <table>
 <tr><th>Donnée</th><th>Pourquoi</th><th>Où</th></tr>
 <tr><td>Ce que votre famille saisit : prénoms (ou surnoms) et avatars, tâches, événements du calendrier, points, défis, listes de courses, repas, réglages</td><td>Faire fonctionner l'application et la partager entre les membres du foyer</td><td>Base Cloud Firestore (Google Firebase), rangée sous le code du foyer</td></tr>
+<tr><td>Photo de profil (facultatif) : une petite image (96 px) choisie par la personne, couleur de fond et choix d'avatar animé</td><td>Personnaliser le profil. La photo n'est visible que par les membres du foyer et peut être retirée à tout moment (Réglages)</td><td>Base Cloud Firestore, sous le code du foyer</td></tr>
+<tr><td>Plats favoris, suivi de la commande de courses au drive (en cours, payée, reçue : une simple note partagée)</td><td>Faciliter les repas et les courses. L'application ne reçoit ni identifiant du drive, ni donnée de paiement</td><td>Base Cloud Firestore, sous le code du foyer</td></tr>
 <tr><td>Codes personnels des membres (6 caractères)</td><td>Relier un téléphone à un profil</td><td>Même base, dans les réglages du foyer</td></tr>
 <tr><td>Identifiant anonyme de connexion</td><td>Se connecter à la base sans compte, sans nom ni e-mail</td><td>Firebase Authentication</td></tr>
 <tr><td>Jeton de notification, profil choisi sur l'appareil et types de notifications que vous avez coupés (uniquement si vous activez les notifications)</td><td>Envoyer les notifications (tâche ajoutée, rappel, événement…)</td><td>Cloud Firestore et Firebase Cloud Messaging</td></tr>

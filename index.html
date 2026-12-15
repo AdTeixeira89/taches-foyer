@@ -992,7 +992,7 @@ function foyerDeleteSheet(){
       if (val(f, 'confirm').toUpperCase() !== 'SUPPRIMER') { msg.textContent = 'Écris SUPPRIMER pour confirmer.'; return 'keep'; }
       msg.textContent = 'Suppression en cours…';
       try { await foyerDeleteCall(getFamilyCode(), usesCodes() && ui.lock ? ui.lock.c : ''); }
-      catch(e) { console.error(e); msg.textContent = (e && e.code === 'functions/permission-denied') ? 'Seul l’organisateur du foyer peut le supprimer.' : 'Suppression impossible : ' + ((e && e.message) || 'erreur') + '. Réessaie, ou écris-nous (voir « Supprimer mes données »).'; return 'keep'; }
+      catch(e) { console.error(e); msg.textContent = (e && e.code === 'functions/permission-denied') ? 'Seul l’organisateur du foyer peut le supprimer.' : ((e && (e.code === 'functions/not-found' || e.code === 'functions/unavailable')) ? 'Le service de suppression n’est pas disponible pour le moment' : 'Suppression impossible : ' + ((e && e.message) || 'erreur')) + '. Réessaie, ou écris-nous (voir « Supprimer mes données »).'; return 'keep'; }
       // le foyer n'existe plus : cet appareil l'oublie
       try { localStorage.removeItem(NOTIF_KEY); } catch(e) {}
       delete ui.lock; ui.meSet = false; savePrefs(); setFamilyCode('');

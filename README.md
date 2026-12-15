@@ -97,6 +97,8 @@ Les tests du code d'envoi se lancent avec `cd functions && npm install && npm te
 
 Alternative à Cloud Shell, utilisable depuis un iPhone. Une fois configuré, les fonctions et les règles Firestore se déploient en un appui (onglet *Actions*, *Déploiement Firebase (notifications)*, *Run workflow*), et automatiquement quand `functions/`, `firestore.rules` ou `firebase.json` changent sur `main`. Avant de déployer, le workflow `.github/workflows/firebase-deploy.yml` relance les tests des fonctions. Même principe que l'application App-Contremaitres.
 
+Protections du workflow : il ne se lance jamais sur une pull request, seulement sur `main` (ou à la main sur `main`), ne lit le secret que dans deux étapes, installe les dépendances et lance les tests avant l'authentification. Détails, droits minimaux du compte de service et analyse Spark / Blaze : `play/PUBLICATION.md`.
+
 À faire une seule fois, dans un navigateur (sur iPhone, utilise *Demander le site web pour ordinateur* si la page est trop serrée) :
 
 1. **Compte de service** : https://console.cloud.google.com, choisis le projet `taches-foyer` (sélecteur en haut), *IAM et administration*, *Comptes de service*, *Créer un compte de service*. Nom : `github-deploy`. À l'étape des rôles, ajoute : **Éditeur** (`roles/editor`), **Administrateur Firebase** (`roles/firebase.admin`) et **Utilisateur du compte de service** (`roles/iam.serviceAccountUser`).

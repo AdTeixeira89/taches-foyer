@@ -5,6 +5,9 @@ Family Play est une application web (PWA). Pour Google Play, on l'emballe dans u
 sont ensuite automatiques, sans republier sur le store. Ce dossier contient les visuels et les textes ;
 la coque Android (fichier `.aab`) se génère avec un outil (étape 3).
 
+> **À lire en premier : `PUBLICATION.md`** (ce qui dépend de Firebase Blaze, domaine et DNS, empreinte `assetlinks.json`,
+> réponses « Sécurité des données » à jour, position honnête sur les enfants, droits minimaux du déploiement, liste de ce qui reste à faire).
+
 > Les règles de Google Play changent : vérifie les chiffres et les formulaires directement dans la
 > Play Console. Ces étapes n'ont pas pu être testées de bout en bout depuis le dépôt.
 
@@ -97,16 +100,17 @@ Demande l'accès à la production, ajoute les notes de version, envoie en examen
 |---|---|
 | L'application collecte-t-elle des données ? | Oui |
 | Données partagées avec des tiers ? | Non (Google Firebase est un prestataire technique qui traite les données pour l'application) |
-| Types de données collectées | Contenu généré par l'utilisateur (tâches, listes de courses, repas, prénoms saisis) ; identifiants d'appareil ou autres (identifiant anonyme de connexion, jeton de notification) |
+| Types de données collectées | Contenu généré par l'utilisateur (tâches, listes de courses, repas, plats favoris, prénoms saisis, photo de profil facultative) ; identifiants d'appareil ou autres (identifiant anonyme de connexion, jeton de notification) |
 | Finalité | Fonctionnalités de l'application |
 | Données chiffrées en transit ? | Oui (HTTPS) |
 | L'utilisateur peut demander la suppression ? | Oui : dans l'application (Réglages) et via la page `suppression.html` |
 | Avis envoyés par les utilisateurs (formulaire « Mon avis ») | Contenu généré par l'utilisateur, facultatif, anonyme (aucun nom ni e-mail) : à inclure dans les données collectées |
+| Photo de profil (facultative, 96 px, visible du foyer seulement, retirable) | Photos : collectée, facultative, fonctionnalités de l'application, non partagée |
 | Collecte facultative ? | Les notifications (jeton) sont facultatives |
 
 **Classification du contenu** (questionnaire IARC) : pas de violence, de contenu sexuel, de jeux d'argent (la roulette gagne des récompenses familiales, pas d'argent), de langage grossier ni d'achats : résultat attendu « Tous publics ».
 
-**Public cible** : à décider. Si l'application est présentée comme destinée aux **enfants de moins de 13 ans**, la politique « Familles » de Google s'applique (règles plus strictes). L'option la plus simple : public cible « adultes » (les parents organisent, les enfants utilisent sous leur responsabilité). Google peut toutefois juger qu'une application attire les enfants : vérifie la formulation de la fiche.
+**Public cible** : à décider (voir `PUBLICATION.md`, § 6). Si l'application est présentée comme destinée aux **enfants de moins de 13 ans**, la politique « Familles » de Google s'applique (règles plus strictes). L'option la plus simple : public cible « adultes » (les parents organisent, les enfants utilisent sous leur responsabilité). Google peut toutefois juger qu'une application attire les enfants : vérifie la formulation de la fiche.
 
 **Autorisations** : notifications (Android 13 et plus : l'application les demande au moment d'activer les notifications).
 

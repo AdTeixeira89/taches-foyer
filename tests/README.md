@@ -18,4 +18,5 @@ Ces fichiers ne sont pas utilisés par l'application.
 # Tests des palettes colorées
 
 - `themes.unit.js` : Node seul. Contraste AA (4,5:1) de 14 couples de couleurs pour chacune des trois palettes, en jour et en nuit, texte secondaire compris ; les couleurs de sens ne sont jamais redéfinies.
+- `publish.unit.js` : Node seul. Publication : `assetlinks.json` valide (modèle ou SHA-256 de 32 octets), pages légales sans e-mail personnelle (avertit tant que les champs jaunes restent), workflow de déploiement (pas de pull request, branche `main`, secret limité à deux étapes, tests avant l'authentification, aucune clé en clair), `PUBLICATION.md` complet.
 - `themes.local.js` : navigateur (Playwright). Sélecteur à vignettes, application immédiate, Jour / Nuit / Automatique (y compris téléphone en mode sombre), mémorisation par appareil, palette inconnue, couleurs de sens identiques.
