@@ -7,7 +7,38 @@ service cloud.firestore {
     match /foyers/{code}/{col}/{id} {
       allow read, write: if request.auth != null
         && code.matches('^[A-Z0-9]{12}$')
-        && col in ['tasks', 'ideas', 'events', 'points', 'weeks', 'pacts', 'jokers', 'spins', 'missions', 'settings', 'courses', 'repas'];
+        && col in ['tasks', 'ideas', 'events', 'weeks', 'pacts', 'jokers', 'spins', 'missions', 'settings', 'courses', 'repas'];
+    }
+
+    // Points : validation douce. Un point est « pending » (en attente), « confirmed » (ou sans statut : anciennes données) ou « cancelled »
+    // (annulé, avec trace). Aucune suppression. Une même tâche ne donne qu'un point par personne : l'identifiant est tâche_personne
+    // (ou tâche_personne_r2… après une annulation), donc une seconde validation, même faite en même temps ou hors connexion,
+    // retombe sur le même document et la base la refuse si elle change quelque chose. Pas de retour en arrière (confirmé -> en attente).
+    // Contrôle de confort : la base ne distingue pas les membres, elle ne peut pas savoir qui est parent.
+    match /foyers/{code}/points/{id} {
+      function signedIn() { return request.auth != null && code.matches('^[A-Z0-9]{12}$'); }
+      function oldSt() { return resource.data.get('status', 'confirmed'); }
+      function newSt() { return request.resource.data.get('status', 'confirmed'); }
+      function diffKeys() { return request.resource.data.diff(resource.data).affectedKeys(); }
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.taskId is string && request.resource.data.who is string
+        && request.resource.data.pts is number
+        && newSt() in ['pending', 'confirmed']
+        && (id == request.resource.data.taskId
+          || id == request.resource.data.taskId + '_' + request.resource.data.who
+          || id.matches(request.resource.data.taskId + '_' + request.resource.data.who + '_r[0-9]+'));
+      allow update: if signedIn()
+        && request.resource.data.taskId == resource.data.taskId
+        && request.resource.data.who == resource.data.who
+        && (diffKeys().size() == 0
+          || (oldSt() == 'pending' && newSt() == 'confirmed'
+              && diffKeys().hasOnly(['status', 'confirmedAt', 'confirmedBy', 'auto', 'pts']))
+          || ((oldSt() == 'pending' || oldSt() == 'confirmed') && newSt() == 'cancelled'
+              && diffKeys().hasOnly(['status', 'cancelledAt', 'cancelledBy', 'cancelReason', 'wasStatus']))
+          || (oldSt() == 'cancelled' && newSt() in ['pending', 'confirmed']
+              && diffKeys().hasOnly(['status', 'restoredAt'])));
+      allow delete: if false;
     }
 
     // Notifications push : chaque téléphone y enregistre son jeton (écriture seule, jamais de

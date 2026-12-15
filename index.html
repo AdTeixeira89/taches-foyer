@@ -401,7 +401,7 @@ main{padding:14px 14px 110px;max-width:1080px}
 .tbody{min-width:0;display:block}
 .tcard .title{font-weight:800;font-size:15.5px;line-height:1.25}
 .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
-.tcard.s-done{opacity:.72}
+.tcard.s-done{opacity:1}
 .tcard.s-done .art{filter:grayscale(.7)}
 .tcard.s-done .title{text-decoration:line-through;color:var(--muted)}
 .assign{display:flex;gap:4px;flex:none}
@@ -537,6 +537,18 @@ input[type=text],input[type=date],input[type=time],select,textarea{border-radius
 }
 @media (min-width:900px){.banner{margin-left:224px}}
 /* écran tactile : cibles d'au moins 44 px (placé en dernier pour l'emporter sur les styles des composants) */
+/* validation douce des points */
+.hero-pend{grid-column:1/-1;margin:6px 0 0;font-size:13px;font-weight:700;position:relative;z-index:1;background:rgba(255,255,255,.22);border-radius:12px;padding:6px 10px}
+.pill.pend{background:#fff0cc;color:#7a4b00}
+:root:not([data-theme="light"]) .pill.pend{--x:0}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pill.pend{background:#4a3a10;color:#ffd36a}}
+:root[data-theme="dark"] .pill.pend{background:#4a3a10;color:#ffd36a}
+.pts-big.pend{font-size:22px}
+.qrow{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.qrow:first-of-type{border-top:0}
+.qrow .qt{min-width:0}.qrow .qt .muted{display:block;font-size:12.5px}
+.qrow .qa{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.feed.cancelled{opacity:.8}
 @media (pointer:coarse){.chip,.btn.small,.mm{min-height:44px}.icon-btn{width:44px;height:44px}.btn.small{padding-block:0}}
 </style>
 </head>
@@ -648,6 +660,12 @@ const COLS = ['tasks','ideas','events','points','weeks','pacts','jokers','spins'
 /* page publiée sur claude.ai : seule version où les données sont communes à toute la famille */
 const SHARED_URL = 'https://claude.ai/artifact/XyDceVrGTqUB2qQG4faGsM';
 
+const VAL_HOURS = [1, 6, 12, 24, 48, 72];
+function mergeValidation(v){
+  v = v && typeof v === 'object' ? v : {};
+  const parents = (Array.isArray(v.parents) ? v.parents : []).map(String).filter(x => /^(a|b|c|m[a-z0-9]{2,16})$/.test(x)).slice(0, 8);
+  return {on: v.on === true, parents: parents.length ? parents : ['a', 'b'], hours: VAL_HOURS.indexOf(Number(v.hours)) >= 0 ? Number(v.hours) : 24};
+}
 function mergeSettings(d){
   const n = (d && d.names) || {};
   // membres supplémentaires (facultatif : les anciens réglages n'en ont pas)
@@ -663,7 +681,8 @@ function mergeSettings(d){
     goal: d && Number(d.goal) > 0 ? Number(d.goal) : 20,
     collReward: (d && d.collReward) || 'Soirée pizza',
     avatars: {a: (d && d.avatars && d.avatars.a) || 'fox', b: (d && d.avatars && d.avatars.b) || 'owl', c: (d && d.avatars && d.avatars.c) || 'rabbit'},
-    members: members
+    members: members,
+    validation: mergeValidation(d && d.validation)
   };
   members.forEach(m => { s.names[m.id] = m.name; s.avatars[m.id] = m.avatar; });
   return s;
@@ -732,12 +751,14 @@ function firebaseBase(){
 }
 // Une écriture faite hors connexion reste en attente dans le téléphone (elle s'affiche tout de suite) et part au retour du réseau :
 // on n'attend pas la confirmation du serveur plus de 4 secondes. Un refus qui arrive après ce délai est signalé par un message.
-function ack(p){
+// quiet (points) : la base refuse un doublon ou un retour en arrière (validation faite ailleurs en même temps) : ce n'est pas une erreur.
+function ack(p, quiet){
   return new Promise((resolve, reject) => {
     let late = false;
     const t = setTimeout(() => { late = true; resolve(); }, 4000);
     p.then(v => { clearTimeout(t); resolve(v); }, e => {
       clearTimeout(t);
+      if (quiet && e && e.code === 'permission-denied') { console.warn('Point déjà traité ailleurs', e.code); resolve(); return; }
       if (late) { console.error(e); toast('Une modification n’a pas pu être enregistrée sur le serveur.'); } else reject(e);
     });
   });
@@ -746,16 +767,16 @@ function ack(p){
 async function firebaseDb(code){
   const {fsM, fs} = await firebaseBase();
   const snapDoc = s => ({id: s.id, exists: s.exists(), data: () => s.data()});
-  const docApi = ref => ({
+  const docApi = (ref, quiet) => ({
     get: async () => snapDoc(await fsM.getDoc(ref)),
-    set: d => ack(fsM.setDoc(ref, d)),
-    update: d => ack(fsM.updateDoc(ref, d)),
+    set: d => ack(fsM.setDoc(ref, d), quiet),
+    update: d => ack(fsM.updateDoc(ref, d), quiet),
     delete: () => ack(fsM.deleteDoc(ref)),
     onSnapshot: (next, err) => fsM.onSnapshot(ref, s => next(snapDoc(s)), err)
   });
   return {
     collection: c => ({
-      doc: id => docApi(fsM.doc(fs, 'foyers', code, c, id)),
+      doc: id => docApi(fsM.doc(fs, 'foyers', code, c, id), c === 'points'),
       onSnapshot: (next, err) => fsM.onSnapshot(fsM.collection(fs, 'foyers', code, c), s => next({docs: s.docs.map(snapDoc)}), err)
     }),
     doc: path => docApi(fsM.doc(fs, 'foyers', code, ...path.split('/')))
@@ -1121,7 +1142,7 @@ const store = {
   },
   // nouveau foyer : toujours vierge (prénoms de départ, aucune tâche). Ce qui reste dans le stockage local de l'appareil n'y est pas recopié, et rien n'est effacé.
   async seedNewFamily(){
-    await this.db.doc('settings/family').set(mergeSettings(null));
+    await this.db.doc('settings/family').set(Object.assign(mergeSettings(null), {validation: {on: true, parents: ['a', 'b'], hours: 24}}));
     // le créateur est l'organisateur (profil « a ») : un code personnel par profil de départ, cet appareil est relié au profil « a »
     const codes = {};
     ['a', 'b', 'c'].forEach(id => { codes[id] = newPersonalCode(Object.keys(codes).map(k => codes[k])); });
@@ -1226,7 +1247,7 @@ function withOwners(o, list){
 }
 const sameSet = (a, b) => a.length === b.length && a.every(x => b.indexOf(x) >= 0);
 // chaque personne ne reçoit les points d'une tâche qu'une seule fois
-const hasPoints = (taskId, who) => state.points.some(p => p.taskId === taskId && p.who === who);
+const hasPoints = (taskId, who) => keptPoints().some(p => p.taskId === taskId && p.who === who);
 function checks(name, options, selected){
   return '<div class="seg">' + options.map(o =>
     '<label class="opt"><input type="checkbox" name="' + name + '" value="' + esc(o[0]) + '"' + (selected.indexOf(o[0]) >= 0 ? ' checked' : '') + '>' +
@@ -1263,7 +1284,8 @@ function taskSheet(t, preOwner){
     (push.configured() ? '<div class="fld"><span class="lab">Rappel (facultatif)</span><div class="row" style="flex-wrap:wrap"><input type="date" name="remindDate" aria-label="Jour du rappel" value="' + esc(rp.d) + '" style="flex:1 1 9em;width:auto;min-width:0"><input type="time" name="remindTime" aria-label="Heure du rappel" value="' + esc(rp.t) + '" style="flex:0 1 8.5em;width:auto;min-width:0"><button type="button" class="link" data-action="clearRemind">Effacer</button></div>' +
       '<p class="help" style="margin:6px 0 0">Une notification est envoyée à l’heure choisie à la personne responsable, ou à toute la famille si personne n’est désigné.' + (push.on() ? '' : ' Active les notifications dans les Paramètres pour la recevoir sur ce téléphone.') + '</p></div>' : '') +
     '<div class="sheet-actions"><button type="submit" class="btn primary">Enregistrer</button>' +
-    (isNew ? '' : '<button type="button" class="btn danger" data-action="sheetDelete">Supprimer</button>') + '</div>';
+    (isNew ? '' : '<button type="button" class="btn danger" data-action="sheetDelete">Supprimer</button>') + '</div>' +
+    (!isNew && keptPoints().some(p => p.taskId === t.id) ? '<p class="help" style="margin-top:8px">Si tu supprimes cette tâche, ses points sont annulés (tu pourras revenir en arrière juste après).</p>' : '');
   openSheet(isNew ? 'Nouvelle tâche' : 'Modifier la tâche', body, async f => {
     const title = val(f, 'title');
     if (!title) { f.elements.title.focus(); return false; }
@@ -1291,7 +1313,21 @@ function taskSheet(t, preOwner){
       closeSheet(); finishTask(Object.assign({id: t.id}, doc)); return 'keep';
     }
     return run(() => store.set('tasks', t.id, withRemind(withOwners(Object.assign(strip(t), fields, {status}), owners), remindAt)));
-  }, isNew ? {} : {onDelete: () => deleteWithUndo('tasks', t, 'Tâche supprimée')});
+  }, isNew ? {} : {onDelete: () => deleteTask(t)});
+}
+// Supprimer une tâche déjà validée annule ses points (total, tickets et badges suivent) : l'historique garde une trace, rien n'est effacé.
+function deleteTask(t){
+  const mine = state.points.filter(p => p.taskId === t.id && !isCancelled(p)), copy = Object.assign({}, t);
+  const n = mine.reduce((s, p) => s + (Number(p.pts) || 0), 0);
+  run(async () => {
+    const at = Date.now();
+    await Promise.all(mine.map(p => store.update('points', p.id, {status: 'cancelled', cancelledAt: at, cancelledBy: meOf(), cancelReason: 'deleted', wasStatus: p.status === 'pending' ? 'pending' : 'confirmed'})).concat([store.remove('tasks', t.id)]));
+    toast(mine.length ? 'Tâche supprimée. Ses ' + n + ' point' + (n > 1 ? 's sont annulés' : ' est annulé') + '.' : 'Tâche supprimée', async () => {
+      await run(async () => {
+        await Promise.all([store.set('tasks', copy.id, strip(copy))].concat(mine.map(p => store.update('points', p.id, {status: p.status === 'pending' ? 'pending' : 'confirmed', restoredAt: Date.now()}))));
+      });
+    });
+  });
 }
 function deleteWithUndo(col, obj, msg){
   const copy = Object.assign({}, obj);
@@ -1342,9 +1378,11 @@ function statusRing(s){
 function taskCard(t, assign){
   const s = STATUS[t.status] ? t.status : 'todo', tier = tierOf(t), T = TIER[tier], pv = ptsOf(t);
   const late = t.due && t.due < todayStr() && s !== 'done';
-  const got = s === 'done' && state.points.some(p => p.taskId === t.id);
+  const got = s === 'done' && keptPoints().some(p => p.taskId === t.id);
+  const waits = s === 'done' && waitingPoints().some(p => p.taskId === t.id);
   const pills = '<span class="pill tier">' + T.label + '</span>' +
-    '<span class="pill pts">' + IC.star(12) + (got ? '+' : '') + pv + ' pt' + (pv > 1 ? 's' : '') + '</span>' +
+    '<span class="pill pts">' + IC.star(12) + (got && !waits ? '+' : '') + pv + ' pt' + (pv > 1 ? 's' : '') + '</span>' +
+    (waits ? '<span class="pill pend">En attente de confirmation</span>' : '') +
     (t.due ? '<span class="pill' + (late ? ' late' : '') + '">' + ico('cal', 12) + esc(relDate(t.due)) + '</span>' : '') +
     (ownersOf(t).length > 1 ? '<span class="pill" title="Participants">' + ico('users', 12) + esc(ownersOf(t).map(pname).join(', ')) + '</span>' : '') +
     (Number(t.remindAt) > 0 && s !== 'done' ? '<span class="pill" title="Rappel">' + ico('bell', 12) + esc(remindLabel(t.remindAt)) + '</span>' : '') +
@@ -1518,6 +1556,16 @@ function addMemberRow(){
   const last = $$('.mrow input[type=text]', box).pop();
   if (last) last.focus();
 }
+// Validation douce des points : réservée aux parents désignés (et à l'organisateur). Verrouillage de confort, pas une sécurité forte.
+function validationBoxHtml(){
+  const v = state.settings.validation;
+  if (!isParent(meOf())) return valOn() ? '<p class="help">Les points des enfants sont confirmés par un parent, ou automatiquement au bout de ' + esc(valLabel(v.hours)) + '.</p>' : '';
+  return '<p class="sub">Confirmation des points</p>' +
+    '<label class="check"><input type="checkbox" name="valOn"' + (v.on ? ' checked' : '') + '><span>Un parent confirme les points des enfants</span></label>' +
+    '<p class="help">Les points restent « en attente de confirmation » puis comptent d’eux-mêmes : le jeu n’est jamais bloqué. Supprimer une tâche validée annule ses points.</p>' +
+    '<div class="fld"><span class="lab">Qui confirme ?</span>' + checks('valParent', activePeople().map(p => [p, pname(p), COLORS[p]]), v.parents) + '</div>' +
+    '<div class="fld"><span class="lab">Confirmation automatique après</span>' + radios('valHours', VAL_HOURS.map(h => [String(h), valLabel(h)]), String(v.hours)) + '</div>';
+}
 function settingsSheet(addNew){
   const s = state.settings;
   const body =
@@ -1526,6 +1574,7 @@ function settingsSheet(addNew){
     ['a','b','c'].map(k => '<label class="fld"><span>' + (k === 'a' ? 'Premier prénom' : k === 'b' ? 'Deuxième prénom' : 'Troisième prénom') + '</span><input type="text" name="n_' + k + '" maxlength="24" autocomplete="off" value="' + esc(s.names[k]) + '"></label>').join('') +
     activePeople().filter(p => BASE_PEOPLE.indexOf(p) >= 0).map(p => '<div class="fld"><span class="lab">Avatar de ' + esc(pname(p)) + '</span><div class="seg">' + AVATARS.map(a => '<label class="opt"><input type="radio" name="av_' + p + '" value="' + a + '"' + (s.avatars[p] === a ? ' checked' : '') + '><span title="' + AVATAR_NAMES[a] + '" style="padding:0 6px">' + avatar(p, 48, a) + '</span></label>').join('') + '</div></div>').join('') +
     '<label class="check"><input type="checkbox" name="daughterOn"' + (s.daughterOn ? ' checked' : '') + '><span>Utiliser la colonne de ma fille</span></label>' +
+    validationBoxHtml() +
     '<p class="sub">Autres membres de la famille</p>' +
     '<div id="memberRows">' + s.members.map((m, i) => memberRowHtml(m, i)).join('') + '</div>' +
     '<p style="margin:0 0 12px"><button type="button" class="btn small" data-action="addMemberRow">+ Ajouter un membre</button></p>' +
@@ -1552,7 +1601,13 @@ function settingsSheet(addNew){
     const goalV = Math.min(99, Math.max(1, parseInt(val(f, 'goal'), 10) || 20));
     const avatars = {}; BASE_PEOPLE.forEach(p => { avatars[p] = radio(f, 'av_' + p) || state.settings.avatars[p]; });
     const members = $$('.mrow', f).map((row, i) => { const id = row.dataset.id; return {id, name: val(f, 'mn_' + id) || (i === 0 ? 'Enfant 2' : 'Membre ' + (i + 1)), avatar: radio(f, 'mav_' + id) || DEFAULT_EXTRA_AVATARS[i % DEFAULT_EXTRA_AVATARS.length], on: f.elements['mon_' + id].checked}; });
-    return run(() => store.saveSettings({names, daughterOn: f.elements.daughterOn.checked, goal: goalV, collReward: val(f, 'collReward') || 'Soirée pizza', avatars, members}));
+    // seuls les parents (ou l'organisateur) modifient la validation ; pour les autres elle reste telle quelle
+    let validation = state.settings.validation;
+    if (f.elements.valOn) {
+      const parents = $$('input[name="valParent"]:checked', f).map(i => i.value);
+      validation = {on: f.elements.valOn.checked, parents: parents.length ? parents : validation.parents, hours: Number(radio(f, 'valHours')) || validation.hours};
+    }
+    return run(() => store.saveSettings({names, daughterOn: f.elements.daughterOn.checked, goal: goalV, collReward: val(f, 'collReward') || 'Soirée pizza', avatars, members, validation}));
   });
   if (addNew) addMemberRow();
 }
@@ -1585,7 +1640,7 @@ function renderAll(){
   const r = {home: renderHome, tasks: renderTasks, fun: renderChallenges, wheel: renderWheel, bonus: renderBonus, family: renderFamily, history: renderHistory, cal: renderCal, shop: renderShop, meals: renderMeals};
   r[ui.view]();
   renderGate(); ensureCodes();
-  finalizeWeeks(); maybeCelebrate(); openDeepLate();
+  finalizeWeeks(); maybeCelebrate(); openDeepLate(); noteConfirmed();
 }
 function setView(v){ if (v === 'meals') mealsScroll = true; ui.view = v; savePrefs(); renderAll(); window.scrollTo(0, 0); }
 
@@ -1602,10 +1657,40 @@ const goalOf = () => state.settings.goal;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const ptsOf = t => Number(t.pts) || 2;
 
+/* ---------- validation douce des points ---------- */
+// Un point peut être « en attente » (status 'pending', confirmAt = heure de confirmation automatique), « confirmé » (status 'confirmed', ou
+// aucun statut : anciennes données) ou « annulé » (status 'cancelled', avec cancelledAt, cancelledBy, cancelReason). Rien n'est effacé.
+// Seuls les points confirmés (ou dont l'heure de confirmation automatique est passée) comptent : total, niveaux, tickets, badges, classement.
+const valOn = () => !!state.settings.validation.on;
+const valHours = () => state.settings.validation.hours;
+const isParent = p => state.settings.validation.parents.indexOf(p) >= 0 || (!!state.codes && state.codes.admin === p);
+const isCancelled = p => p.status === 'cancelled';
+const isWaiting = p => p.status === 'pending' && (Number(p.confirmAt) || 0) > Date.now();
+const isLive = p => !isCancelled(p) && !isWaiting(p);
+const livePoints = () => state.points.filter(isLive);
+const waitingPoints = () => state.points.filter(isWaiting);
+const keptPoints = () => state.points.filter(p => !isCancelled(p));
+const agoLabel = ms => {
+  const m = Math.max(0, Math.round((Date.now() - (Number(ms) || 0)) / 60000));
+  return m < 1 ? 'À l’instant' : m < 60 ? 'Il y a ' + m + ' min' : m < 1440 ? 'Il y a ' + Math.round(m / 60) + ' h' : 'Il y a ' + Math.round(m / 1440) + ' j';
+};
+const inLabel = ms => {
+  const m = Math.max(1, Math.round(((Number(ms) || 0) - Date.now()) / 60000));
+  return m < 60 ? m + ' min' : m < 1440 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' j';
+};
+// identifiant d'un point : toujours tâche_personne, donc deux validations de la même tâche par la même personne tombent sur le même document
+// (la base refuse alors la seconde). Un point annulé garde sa trace : une nouvelle validation prend un suffixe _r2, _r3…
+function pointId(taskId, who){
+  const base = taskId + '_' + who;
+  let id = base, n = 1;
+  while (state.points.some(p => p.id === id)) id = base + '_r' + (++n);
+  return id;
+}
+
 function totalsOf(wk){
   const t = {};
   everyone().forEach(p => { t[p] = 0; });
-  state.points.forEach(p => { if (p.week === wk && t[p.who] !== undefined) t[p.who] += Number(p.pts) || 0; });
+  livePoints().forEach(p => { if (p.week === wk && t[p.who] !== undefined) t[p.who] += Number(p.pts) || 0; });
   return t;
 }
 function peopleFor(wk){ const t = totalsOf(wk); return everyone().filter(p => activePeople().indexOf(p) >= 0 || t[p] > 0); }
@@ -1614,7 +1699,7 @@ function championOf(wk){
   const max = Math.max.apply(null, [0].concat(ppl.map(p => t[p])));
   return {t, max, list: max > 0 ? ppl.filter(p => t[p] === max) : []};
 }
-const countOf = wk => new Set(state.points.filter(p => p.week === wk).map(p => p.taskId || p.id)).size;
+const countOf = wk => new Set(livePoints().filter(p => p.week === wk).map(p => p.taskId || p.id)).size;
 const namesOf = list => list.map(pname).join(' et ');
 
 /* icônes simples */
@@ -1642,7 +1727,7 @@ const BADGES = [
 const dayGap = (a, b) => Math.round((parseYmd(b) - parseYmd(a)) / 864e5);
 function badgesOf(who, extra){
   const ex = extra || [];
-  const all = state.points.filter(p => !ex.some(e => e.taskId && e.taskId === p.taskId)).concat(ex).filter(p => p.who === who);
+  const all = livePoints().filter(p => !ex.some(e => e.taskId && e.taskId === p.taskId)).concat(ex).filter(p => p.who === who);
   const days = Array.from(new Set(all.map(p => p.day).filter(Boolean))).sort();
   const out = {streak3:false, perfect:false, team:false, comeback:false};
   let run3 = 1;
@@ -1662,7 +1747,7 @@ function badgesOf(who, extra){
   return out;
 }
 function curStreak(who){
-  const days = new Set(state.points.filter(p => p.who === who).map(p => p.day));
+  const days = new Set(livePoints().filter(p => p.who === who).map(p => p.day));
   let d = parseYmd(todayStr());
   if (!days.has(ymd(d))) d = addDays(d, -1);
   let n = 0;
@@ -1782,6 +1867,13 @@ function popDone(pts, msg, extra, lv){
     (lv ? xpBar(lv) + '<p class="muted" style="margin:4px 0 0">Niveau ' + lv.level + ' : ' + lv.into + ' / ' + lv.need + '</p>' : ''), extra ? 3800 : 2800);
 }
 
+function popPending(pts, msg, extra){
+  pop('<svg class="chk" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l8 8 14-16"/></svg>' +
+    '<div class="pts-big pend">' + pts + ' point' + (pts > 1 ? 's' : '') + '</div><p class="big" style="margin:4px 0 0">' + esc(msg) + '</p>' +
+    '<p class="muted" style="margin:6px 0 0">' + esc(extra) + '</p>', 3800);
+}
+const valLabel = h => h === 1 ? '1 heure' : h < 24 ? h + ' heures' : h === 24 ? '24 heures' : (h / 24) + ' jours';
+
 /* terminer une tâche : chaque participant reçoit ses points une seule fois (un point par personne et par tâche) */
 function setStatus(t, next){
   if (next === 'done') return finishTask(t);
@@ -1803,21 +1895,41 @@ function askWho(t, preset){
     '<div class="sheet-actions"><button type="submit" class="btn primary">Terminée</button></div>',
     async f => { const who = $$('input[name="who"]:checked', f).map(i => i.value); if (!who.length) return false; closeSheet(); completeTask(t, who); return 'keep'; });
 }
+const completing = new Set();
 async function completeTask(t, whoList){
+  if (completing.has(t.id)) return;  // double appui : une seule validation à la fois
+  completing.add(t.id);
+  try { await completeTaskNow(t, whoList); } finally { completing.delete(t.id); }
+}
+async function completeTaskNow(t, whoList){
   const list = Array.from(new Set(whoList)).filter(Boolean), multi = list.length > 1;
   const wk = curWeek(), cBefore = countOf(wk), pts = ptsOf(t), day = todayStr();
   const fresh = list.filter(w => !hasPoints(t.id, w));
-  // un seul participant : identifiant du point = identifiant de la tâche (comme avant) ; plusieurs : un point par personne
-  const recs = fresh.map(w => ({id: multi ? t.id + '_' + w : t.id, rec: {taskId: t.id, title: t.title, who: w, pts, day, week: wkOf(day), at: Date.now(), pool: !!t.tookFromPool}}));
+  // validation douce : si elle est activée, les points d'une personne qui n'est pas parent attendent une confirmation (ou le délai réglé)
+  const me = meOf(), now = Date.now(), pending = valOn() && !isParent(me);
+  const recs = fresh.map(w => {
+    const rec = {taskId: t.id, title: t.title, who: w, pts, day, week: wkOf(day), at: now, pool: !!t.tookFromPool};
+    if (valOn()) {
+      rec.by = me;
+      if (pending) { rec.status = 'pending'; rec.confirmAt = now + valHours() * 3600e3; }
+      else { rec.status = 'confirmed'; rec.confirmedAt = now; rec.confirmedBy = me; }
+    }
+    return {id: pointId(t.id, w), rec};
+  });
   const focus = fresh.indexOf(meOf()) >= 0 ? meOf() : fresh[0];
   const before = focus ? badgesOf(focus) : null;
-  const lvInfo = focus ? levelInfo(focus, pts) : null, lvUp = !!focus && lvInfo.level > levelInfo(focus).level;
+  const lvInfo = focus ? levelInfo(focus, pending ? 0 : pts) : null, lvUp = !pending && !!focus && lvInfo.level > levelInfo(focus).level;
   const ok = await run(async () => {
-    await store.set('tasks', t.id, withOwners(Object.assign(strip(t), {status: 'done', doneAt: Date.now(), doneBy: meOf()}), list));
-    for (const r of recs) await store.set('points', r.id, r.rec);
+    // toutes les écritures partent ensemble (dans l'ordre) : hors connexion, la tâche et ses points s'affichent aussitôt
+    await Promise.all([store.set('tasks', t.id, withOwners(Object.assign(strip(t), {status: 'done', doneAt: Date.now(), doneBy: meOf()}), list))].concat(recs.map(r => store.set('points', r.id, r.rec))));
   });
   if (!ok) return;
   if (!recs.length) { toast('Terminée. Les points de cette tâche étaient déjà comptés.'); return; }
+  if (pending) {
+    // message positif : les points arrivent après confirmation (parent ou délai automatique), jamais de reproche
+    popPending(pts, fresh.length > 1 ? 'Bravo ' + namesOf(fresh) + ' !' : pick(DONE_MSGS), 'Tes ' + pts + ' point' + (pts > 1 ? 's' : '') + ' sont en attente de confirmation. Ils arrivent tout seuls dans ' + valLabel(valHours()) + ' au plus tard.');
+    sfx('done'); return;
+  }
   const after = badgesOf(focus, [recs.filter(r => r.rec.who === focus)[0].rec]);
   const newB = BADGES.filter(b => after[b.id] && !before[b.id]);
   const goalHit = cBefore < goalOf() && cBefore + 1 >= goalOf();
@@ -1874,6 +1986,7 @@ function finalizeWeeks(){
   const wks = new Set(state.points.map(p => p.week).filter(w => w && w < cur));
   wks.forEach(wk => {
     if (byId('weeks', wk) || finalizing.has(wk)) return;
+    if (waitingPoints().some(p => p.week === wk)) return;  // on attend la confirmation des derniers points de la semaine
     finalizing.add(wk);
     const c = championOf(wk);
     Promise.resolve(store.set('weeks', wk, {week: wk, totals: c.t, champions: c.list, max: c.max, count: countOf(wk), goal: goalOf(), closedAt: Date.now()}))
@@ -2035,7 +2148,7 @@ function avatar(who, size, kind, color){
 
 const LEVEL_STEP = 20;
 const LEVEL_TITLES = ['Apprenti', 'Équipier', 'Pro du foyer', 'Expert', 'Champion', 'Légende'];
-const totalPts = who => state.points.filter(p => p.who === who).reduce((s, p) => s + (Number(p.pts) || 0), 0);
+const totalPts = who => livePoints().filter(p => p.who === who).reduce((s, p) => s + (Number(p.pts) || 0), 0);
 function levelInfo(who, plus){
   const total = totalPts(who) + (plus || 0), level = Math.floor(total / LEVEL_STEP) + 1, into = total % LEVEL_STEP;
   return {total, level, into, need: LEVEL_STEP, pct: Math.round(into / LEVEL_STEP * 100), title: LEVEL_TITLES[Math.min(level - 1, LEVEL_TITLES.length - 1)]};
@@ -2353,22 +2466,25 @@ function renderHome(){
   const st = curStreak(me), sp = spinState(me);
   const mine = state.tasks.filter(x => isOwner(x, me) && x.status !== 'done');
   const dueNow = mine.filter(x => (x.due && x.due <= today) || x.status === 'doing').sort(taskSort);
-  const doneToday = state.points.filter(p => p.who === me && p.day === today).length;
+  const doneToday = keptPoints().filter(p => p.who === me && p.day === today).length;
   const tot = doneToday + dueNow.length, pct = tot ? Math.round(doneToday / tot * 100) : 0;
   const later = mine.filter(x => x.due && x.due > today).sort(taskSort).slice(0, 3);
   const evs = state.events.filter(e => e.date >= today).sort(evSort).slice(0, 2);
   const jk = Object.keys(JOKERS).reduce((s, k) => s + jokersLeft(me, k), 0);
   const waiting = visibleSpins().filter(s => s.who === me && !s.used && s.prize !== 'joker').length;
   const ppl = peopleFor(wk), t = totalsOf(wk);
+  const myWait = waitingPoints().filter(p => p.who === me).reduce((n, p) => n + (Number(p.pts) || 0), 0);
   let h = '<section class="hero">' + avatar(me, 80) + '<div class="hero-t"><p class="hello">' + hello + ',</p><h1>' + esc(pname(me)) + '</h1>' +
     '<p class="pills"><span class="pill glass">Niveau ' + lv.level + ' ' + esc(lv.title) + '</span>' + (st ? '<span class="pill glass">' + IC.flame(12) + st + ' jour' + (st > 1 ? 's' : '') + '</span>' : '') + '</p></div>' +
     '<div class="hero-pts"><b>' + lv.total + '</b><span>points</span></div>' +
+    (myWait ? '<p class="hero-pend">' + myWait + ' point' + (myWait > 1 ? 's' : '') + ' en attente de confirmation</p>' : '') +
     '<div class="xp">' + xpBar(lv) + '<p>' + lv.into + ' / ' + lv.need + ' points vers le niveau ' + (lv.level + 1) + '</p></div></section>';
 
   h += '<div class="home-grid"><div>';
   h += onboardCard();
+  h += queueCard();
   const lateL = state.canWrite ? lateTasksOf(me) : [];
-  if (lateL.length) h += '<section class="card"><header class="card-h">' + ico('bell', 20) + '<h2>À confirmer</h2><span class="muted">' + lateL.length + ' en retard</span></header>' +
+  if (lateL.length) h += '<section class="card"><header class="card-h">' + ico('bell', 20) + '<h2>Tâches en retard</h2><span class="muted">' + lateL.length + ' en retard</span></header>' +
     lateL.slice(0, 5).map(x => '<div class="latel"><span class="lt"><b>' + esc(x.title) + '</b><span>Prévue ' + esc(relDate(x.due).toLowerCase()) + '</span></span><button type="button" class="btn small primary" data-action="lateAsk" data-id="' + esc(x.id) + '">Fait ?</button></div>').join('') + '</section>';
   h += '<section class="card"><header class="card-h">' + IC.flame(20) + '<h2>Aujourd’hui</h2><span class="muted">' + doneToday + ' terminée' + (doneToday > 1 ? 's' : '') + ' sur ' + tot + '</span></header>' +
     (tot ? '<div class="prog" role="progressbar" aria-label="Tâches du jour terminées" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><b style="width:' + pct + '%"></b></div>' : '') +
@@ -2394,6 +2510,81 @@ function renderHome(){
   $('#homebody').innerHTML = h;
 }
 
+/* ---------- file « Points à confirmer » (parents) ---------- */
+function queueCard(){
+  const me = meOf();
+  if (!state.canWrite || !isParent(me)) return '';
+  const list = waitingPoints().sort((a, b) => (a.at || 0) - (b.at || 0));
+  if (!list.length) return '';
+  return '<section class="card queue-card"><header class="card-h">' + IC.check(20) + '<h2>Points à confirmer</h2><span class="muted">' + list.length + '</span></header>' +
+    '<p class="help" style="margin:0 0 8px">Sans réponse, les points sont confirmés automatiquement au bout de ' + esc(valLabel(valHours())) + '.</p>' +
+    list.slice(0, 8).map(p => '<div class="qrow" style="--pc:' + COLORS[p.who] + '">' + avatar(p.who, 36) +
+      '<span class="qt"><b>' + esc(pname(p.who)) + '</b> · ' + esc(p.title || 'Tâche') + '<span class="muted">' + (Number(p.pts) || 0) + ' pt' + ((Number(p.pts) || 0) > 1 ? 's' : '') + ' · ' + esc(agoLabel(p.at)) + ' · confirmé seul dans ' + esc(inLabel(p.confirmAt)) + '</span></span>' +
+      '<span class="qa"><button type="button" class="btn small primary" data-action="ptConfirm" data-id="' + esc(p.id) + '">Confirmer</button>' +
+      '<button type="button" class="btn small" data-action="ptAdjust" data-id="' + esc(p.id) + '">Ajuster</button>' +
+      '<button type="button" class="btn small quiet" data-action="ptDecline" data-id="' + esc(p.id) + '">Pas cette fois</button></span></div>').join('') +
+    (list.length > 8 ? '<p class="muted">et ' + (list.length - 8) + ' autre' + (list.length > 9 ? 's' : '') + '</p>' : '') +
+    (list.length > 1 ? '<button type="button" class="btn" data-action="ptAll">Tout confirmer (' + list.length + ')</button>' : '') + '</section>';
+}
+const confirmFields = extra => Object.assign({status: 'confirmed', confirmedAt: Date.now(), confirmedBy: meOf()}, extra || {});
+async function confirmPoints(list){
+  const ok = await run(() => Promise.all(list.map(p => store.update('points', p.id, confirmFields()))));
+  if (ok) { sfx('done'); toast(list.length > 1 ? list.length + ' tâches confirmées. Bravo à toute l’équipe !' : 'Confirmé : bravo ' + pname(list[0].who) + ' !'); }
+}
+function adjustSheet(p){
+  openSheet('Ajuster les points',
+    '<p class="help">« ' + esc(p.title || 'Tâche') + ' » · ' + esc(pname(p.who)) + '</p>' +
+    '<div class="fld">' + radios('adj', LEVELS.map(l => [String(l[0]), l[1]]), String(Number(p.pts) || 2)) + '</div>' +
+    '<div class="sheet-actions"><button type="submit" class="btn primary">Confirmer avec ces points</button></div>',
+    async f => { const n = Number(radio(f, 'adj')) || Number(p.pts) || 2; return run(() => store.update('points', p.id, confirmFields({pts: n}))); });
+}
+function declineSheet(p){
+  openSheet('Pas cette fois',
+    '<p class="help">« ' + esc(p.title || 'Tâche') + ' » · ' + esc(pname(p.who)) + ' · ' + (Number(p.pts) || 0) + ' pt' + ((Number(p.pts) || 0) > 1 ? 's' : '') + '</p>' +
+    '<p>Les points ne seront pas comptés cette fois. La tâche revient « à faire » : ' + esc(pname(p.who)) + ' pourra la refaire pour les gagner. Un petit mot ensemble aide toujours.</p>' +
+    '<div class="sheet-actions"><button type="submit" class="btn primary">Pas cette fois</button></div>',
+    async () => {
+      const t = byId('tasks', p.taskId);
+      return run(async () => {
+        await store.update('points', p.id, {status: 'cancelled', cancelledAt: Date.now(), cancelledBy: meOf(), cancelReason: 'declined', wasStatus: 'pending'});
+        if (t && t.status === 'done' && !state.points.some(x => x.taskId === t.id && x.id !== p.id && !isCancelled(x))) await store.update('tasks', t.id, {status: 'todo'});
+      });
+    });
+}
+/* l'heure de confirmation automatique est calculée à partir du point lui-même (confirmAt) : tout appareil arrive au même résultat.
+   Chaque appareil ouvert note aussi la confirmation dans la base (même contenu partout, la base ignore les doublons). */
+const autoSent = new Set();
+function autoConfirmTick(){
+  const due = state.points.filter(p => p.status === 'pending' && !isWaiting(p));
+  if (state.canWrite) due.forEach(p => {
+    if (autoSent.has(p.id)) return;
+    autoSent.add(p.id);
+    Promise.resolve().then(() => store.update('points', p.id, {status: 'confirmed', auto: true, confirmedAt: Number(p.confirmAt) || Date.now()})).catch(() => autoSent.delete(p.id));
+  });
+  const key = waitingPoints().length + ':' + due.length;
+  if (key !== autoConfirmTick.key) { autoConfirmTick.key = key; if (!sheet) renderAll(); }
+}
+setInterval(autoConfirmTick, 30000);
+// « Bravo, confirmé ! » : on retient les points de cette personne vus en attente, et on la félicite quand ils comptent enfin
+function noteConfirmed(){
+  if (!state.loaded.points) return;
+  const me = meOf(), mine = Array.isArray(ui.pendingMine) ? ui.pendingMine.slice() : [];
+  const seen = new Set(mine), done = [];
+  state.points.forEach(p => { if (p.who === me && isWaiting(p) && !seen.has(p.id)) { mine.push(p.id); seen.add(p.id); } });
+  const keep = mine.filter(id => {
+    const p = state.points.find(x => x.id === id);
+    if (!p || isCancelled(p)) return false;
+    if (isLive(p)) { done.push(p); return false; }
+    return true;
+  }).slice(-40);
+  if (JSON.stringify(keep) !== JSON.stringify(ui.pendingMine || [])) { ui.pendingMine = keep; savePrefs(); }
+  if (done.length) {
+    const n = done.reduce((s, p) => s + (Number(p.pts) || 0), 0);
+    toast('Bravo, confirmé ! +' + n + ' point' + (n > 1 ? 's' : '') + (done.length === 1 ? ' pour « ' + (done[0].title || 'ta tâche') + ' »' : ''));
+    sfx('ding'); if (n >= 3) confetti();
+  }
+}
+
 /* ===== défis ===== */
 function renderChallenges(){
   $('#funbody').innerHTML = collectiveCard() + missionCard() + pactCard() + badgesCard(meOf());
@@ -2403,8 +2594,8 @@ function renderChallenges(){
 function renderFamily(){
   const wk = curWeek(), ch = championOf(wk), sunday = new Date().getDay() === 0, ppl = peopleFor(wk), tw = totalsOf(wk);
   const cards = ppl.map(p => {
-    const lv = levelInfo(p), done = state.points.filter(x => x.who === p).length, bd = badgesOf(p);
-    const recent = state.points.filter(x => x.who === p).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 2);
+    const lv = levelInfo(p), done = livePoints().filter(x => x.who === p).length, bd = badgesOf(p);
+    const recent = livePoints().filter(x => x.who === p).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 2);
     const jkLeft = Object.keys(JOKERS).reduce((s, k) => s + jokersLeft(p, k), 0);
     return '<article class="pcard" style="--pc:' + COLORS[p] + '">' + avatar(p, 76) + '<div class="pc-b"><h3>' + esc(pname(p)) + (sunday && ch.list.indexOf(p) >= 0 ? '<span class="trophy">' + IC.trophy(18) + '</span>' : '') + '</h3>' +
       '<p class="muted" style="margin:0">Niveau ' + lv.level + ' ' + esc(lv.title) + '</p>' + xpBar(lv) +
@@ -2808,13 +2999,16 @@ function weekRow(w){
 }
 function renderHistory(){
   const weeks = state.weeks.slice().sort((a, b) => a.id < b.id ? 1 : -1);
-  const recent = state.points.slice().sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 12);
+  const recent = keptPoints().sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 12);
+  const cancelled = state.points.filter(isCancelled).sort((a, b) => (b.cancelledAt || 0) - (a.cancelledAt || 0)).slice(0, 12);
   let h = '<section class="card"><header class="card-h">' + IC.trophy(20) + '<h2>Semaines passées</h2></header>' +
     (weeks.length ? '<ul class="list">' + weeks.slice(0, histAll ? 99 : 6).map(weekRow).join('') + '</ul>' + (weeks.length > 6 ? '<button type="button" class="link" data-action="histToggle">' + (histAll ? 'Voir moins' : 'Voir tout (' + weeks.length + ')') + '</button>' : '')
       : '<p class="muted">L’historique se remplit à la fin de chaque semaine.</p>') + '</section>';
   h += '<section class="card"><header class="card-h">' + IC.star(20) + '<h2>Dernières réussites</h2></header>' +
     (recent.length ? '<ul class="list">' + recent.map(p => '<li class="feed" style="--pc:' + COLORS[p.who] + '">' + avatar(p.who, 44) + '<span class="feed-t"><b>' + esc(p.title || 'Tâche') + '</b><span class="muted">' + esc(pname(p.who)) + (p.day ? ', ' + esc(relDate(p.day)) : '') + '</span></span><span class="pill pts">' + IC.star(12) + '+' + (Number(p.pts) || 0) + '</span></li>').join('') + '</ul>'
       : '<p class="muted">Aucune tâche terminée pour l’instant.</p>') + '</section>';
+  if (cancelled.length) h += '<section class="card"><header class="card-h">' + IC.check(20) + '<h2>Points annulés</h2></header><p class="help" style="margin:0 0 8px">Gardés ici pour mémoire : les points ne comptent plus dans les scores.</p>' +
+    '<ul class="list">' + cancelled.map(p => '<li class="feed cancelled" style="--pc:' + COLORS[p.who] + '">' + avatar(p.who, 44) + '<span class="feed-t"><b>' + esc(p.title || 'Tâche') + '</b><span class="muted">' + esc(pname(p.who)) + ' · ' + (Number(p.pts) || 0) + ' pt' + ((Number(p.pts) || 0) > 1 ? 's' : '') + ' · ' + (p.cancelReason === 'declined' ? 'pas cette fois' : 'tâche supprimée') + (p.cancelledAt ? ' · ' + esc(fmtDM.format(new Date(p.cancelledAt))) : '') + '</span></span></li>').join('') + '</ul></section>';
   const spins = visibleSpins().sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 6);
   if (spins.length) h += '<section class="card"><header class="card-h">' + IC.ticket(20) + '<h2>Résultats de la roulette</h2></header>' + spins.map(s => bcard(prizeCardData(s))).join('') + '</section>';
   $('#historybody').innerHTML = h;
@@ -2841,6 +3035,10 @@ document.addEventListener('click', ev => {
     case 'addMemberRow': addMemberRow(); break;
     case 'notifOn': push.enable().then(refreshNotifBox); break;
     case 'notifOff': push.disable().then(refreshNotifBox); break;
+    case 'ptConfirm': { const p = byId('points', id); if (p && p.status === 'pending' && state.canWrite) confirmPoints([p]); break; }
+    case 'ptAdjust': { const p = byId('points', id); if (p && p.status === 'pending' && state.canWrite) adjustSheet(p); break; }
+    case 'ptDecline': { const p = byId('points', id); if (p && p.status === 'pending' && state.canWrite) declineSheet(p); break; }
+    case 'ptAll': { const l = waitingPoints(); if (l.length && state.canWrite && isParent(meOf())) confirmPoints(l); break; }
     case 'lateAsk': { const t = byId('tasks', id); if (t && t.status !== 'done' && state.canWrite) lateSheet(t); break; }
     case 'lateDone': { const t = byId('tasks', id); closeSheet(); if (t) { const o = ownersOf(t).filter(x => activePeople().indexOf(x) >= 0); askWho(t, o.length ? o : [meOf()]); } break; }
     case 'lateSnooze': { const t = byId('tasks', id); if (t) snoozeSheet(t); break; }
