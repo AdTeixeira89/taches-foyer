@@ -131,12 +131,45 @@ function addDaysYmd(s, n){
   const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + n));
   return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
 }
-function planEventTomorrow(event){
+function planEventTomorrow(event, nameOf){
   if (!event || !event.title || !/^\d{4}-\d{2}-\d{2}$/.test(event.date || '')) return [];
-  const all = !event.who || event.who === 'all';
-  const body = clip(event.title) + (event.time ? ' à ' + event.time : '') + (all ? ' (toute la famille)' : '');
+  const all = !event.who || event.who === 'all', nm = nameOf || (k => k);
+  const lift = [event.takes ? nm(event.takes) + ' emmène' : '', event.brings ? nm(event.brings) + ' ramène' : ''].filter(Boolean).join(', ');
+  const body = clip(event.title) + (event.time ? ' à ' + event.time : '') + (event.place ? ' · ' + clip(event.place, 40) : '') + (lift ? ' · ' + lift : '') + (all ? ' (toute la famille)' : '');
   return [{cat: 'event', to: all ? 'all' : [event.who], except: '', title: 'Demain dans le calendrier', body, tag: 'event-tomorrow'}];
 }
+
+/* RECUR:BEGIN (bloc identique dans index.html : testé par notify.test.js) */
+// Événement qui se répète : `date` = première occurrence, `rec` = {freq: 'weekly' | 'biweekly' | 'monthly', until: 'AAAA-MM-JJ' (facultatif)},
+// `skip` = dates supprimées, `over` = exceptions {<date d'origine>: {title, time, who, place, note, takes, brings, date (déplacée)}}.
+const REC_FREQ = ['weekly', 'biweekly', 'monthly'];
+const REC_FIELDS = ['title', 'time', 'who', 'place', 'note', 'takes', 'brings'];
+const ymdParse = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? [+m[1], +m[2], +m[3]] : null; };
+const ymdDay = s => { const p = ymdParse(s); return p ? Math.round(Date.UTC(p[0], p[1] - 1, p[2]) / 864e5) : NaN; };
+const ymdPlus = (s, n) => { const d = new Date((ymdDay(s) + n) * 864e5); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0'); };
+const monthLen = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+function recOccursOn(ev, date){
+  if (!ev || !ymdParse(ev.date) || !ymdParse(date)) return false;
+  const rec = ev.rec;
+  if (!rec || REC_FREQ.indexOf(rec.freq) < 0) return ev.date === date;
+  if (date < ev.date || (ymdParse(rec.until) && date > rec.until)) return false;
+  const diff = ymdDay(date) - ymdDay(ev.date);
+  if (rec.freq === 'weekly') return diff % 7 === 0;
+  if (rec.freq === 'biweekly') return diff % 14 === 0;
+  const a = ymdParse(ev.date), b = ymdParse(date);   // chaque mois : même jour, ou le dernier jour du mois s'il est plus court
+  return b[2] === Math.min(a[2], monthLen(b[0], b[1]));
+}
+// l'événement tel qu'il a lieu ce jour-là (exceptions appliquées), ou null : pas d'occurrence, supprimée, ou déplacée ailleurs
+function occurrenceOf(ev, date){
+  if (!ev) return null;
+  const over = ev.over || {}, skip = Array.isArray(ev.skip) ? ev.skip : [];
+  const make = (orig, o) => { const r = Object.assign({}, ev, {date: o && ymdParse(o.date) ? o.date : orig, occ: orig}); REC_FIELDS.forEach(k => { if (o && typeof o[k] === 'string') r[k] = o[k]; }); return r; };
+  if (!ev.rec) return ev.date === date ? make(ev.date, null) : null;
+  if (recOccursOn(ev, date) && skip.indexOf(date) < 0 && !(over[date] && ymdParse(over[date].date) && over[date].date !== date)) return make(date, over[date]);
+  const moved = Object.keys(over).filter(k => over[k] && over[k].date === date && k !== date && skip.indexOf(k) < 0 && recOccursOn(ev, k))[0];
+  return moved ? make(moved, over[moved]) : null;
+}
+/* RECUR:END */
 
 // semaine terminée : le champion est connu
 function planWeek(before, after, nameOf){
@@ -184,4 +217,4 @@ function purgeCutoff(now, days){
   return (now || Date.now()) - d * 864e5;
 }
 
-module.exports = {limitDevices, quotaAllow, claimDecision, purgeCutoff, MAX_DEVICES, DAILY_LIMIT, SENDING_STALE_MS, LOG_DAYS, NOTIF_CATS, ownersOf, planDone, clip, nameResolver, planTask, planJoker, planEvent, planWeek, planReminder, planOverdue, planEventTomorrow, ymdInZone, addDaysYmd, pickDevices, dateLabel, REMIND_WINDOW_MS, OVERDUE_DAYS, TIMEZONE};
+module.exports = {recOccursOn, occurrenceOf, REC_FREQ, limitDevices, quotaAllow, claimDecision, purgeCutoff, MAX_DEVICES, DAILY_LIMIT, SENDING_STALE_MS, LOG_DAYS, NOTIF_CATS, ownersOf, planDone, clip, nameResolver, planTask, planJoker, planEvent, planWeek, planReminder, planOverdue, planEventTomorrow, ymdInZone, addDaysYmd, pickDevices, dateLabel, REMIND_WINDOW_MS, OVERDUE_DAYS, TIMEZONE};

@@ -104,15 +104,21 @@ exports.sendReminders = onSchedule({schedule: 'every 1 minutes', region: REGION,
   await deliverClaimed(db, byCode);
 });
 
-// Événements du calendrier : chaque soir à 18 h, on prévient pour le lendemain.
+// Événements du calendrier : chaque soir à 18 h, on prévient pour le lendemain (événements du jour et occurrences des séries).
+// Une série n'a qu'un document (champs rec, skip, over) : on cherche les documents datés de demain ET les séries (recurring), puis on calcule
+// l'occurrence de demain. Une même série ne compte qu'une fois (identifiant), et la réservation est par jour : jamais de doublon.
 exports.sendEventReminders = onSchedule({schedule: '0 18 * * *', timeZone: notify.TIMEZONE, region: REGION, timeoutSeconds: 120}, async () => {
   const db = getFirestore(), tomorrow = notify.addDaysYmd(notify.ymdInZone(Date.now(), notify.TIMEZONE), 1);
-  const snap = await db.collectionGroup('events').where('date', '==', tomorrow).get();
-  const byCode = {};
-  for (const d of snap.docs) {
+  const [byDate, series] = await Promise.all([db.collectionGroup('events').where('date', '==', tomorrow).get(), db.collectionGroup('events').where('recurring', '==', true).get()]);
+  const byCode = {}, seen = new Set(), names = {};
+  for (const d of byDate.docs.concat(series.docs)) {
     const code = homeCode(d);
-    if (!code) continue;
-    const messages = notify.planEventTomorrow(d.data()), key = 'event_' + d.id + '_' + tomorrow;
+    if (!code || seen.has(code + '/' + d.id)) continue;
+    seen.add(code + '/' + d.id);
+    const occ = notify.occurrenceOf(d.data(), tomorrow);
+    if (!occ) continue;
+    if (!(code in names)) { const st = await db.doc('foyers/' + code + '/settings/family').get(); names[code] = notify.nameResolver(st.exists ? st.data() : null); }
+    const messages = notify.planEventTomorrow(occ, names[code]), key = 'event_' + d.id + '_' + tomorrow;
     if (!messages.length || !(await claim(db, code, key))) continue;
     addTo(byCode, code, key, messages);
   }

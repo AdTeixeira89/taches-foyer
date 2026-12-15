@@ -46,6 +46,14 @@ const t = async (nom, fn) => { try { await fn(); ok++; console.log('OK  ' + nom)
   await bad('événement : titre trop long', 'events', 'e5', Object.assign({}, ev, { title: 'x'.repeat(141) }));
   await bad('événement : champ inconnu', 'events', 'e6', Object.assign({}, ev, { lien: 'http://x' }));
 
+  await good('série d\'événements (sport chaque semaine, lieu, qui emmène)', 'events', 'e7', Object.assign({}, ev, { place: 'Stade', note: 'Gourde', takes: 'a', brings: 'b', rec: { freq: 'weekly', until: '2027-01-09' }, recurring: true, skip: ['2026-12-26'], over: { '2026-12-19': { time: '16:00', place: 'Salle' } } }));
+  await good('série sans date de fin', 'events', 'e8', Object.assign({}, ev, { rec: { freq: 'monthly' }, recurring: true }));
+  await bad('série : fréquence inconnue', 'events', 'e9', Object.assign({}, ev, { rec: { freq: 'daily' }, recurring: true }));
+  await bad('série : date de fin invalide', 'events', 'e10', Object.assign({}, ev, { rec: { freq: 'weekly', until: 'jamais' }, recurring: true }));
+  await bad('événement : lieu trop long', 'events', 'e11', Object.assign({}, ev, { place: 'x'.repeat(81) }));
+  await bad('événement : qui emmène invalide', 'events', 'e12', Object.assign({}, ev, { takes: 'tout le monde' }));
+  await bad('série : 150 exceptions', 'events', 'e13', Object.assign({}, ev, { rec: { freq: 'weekly' }, recurring: true, skip: Array.from({ length: 150 }, (_, i) => '2027-01-01') }));
+
   // ----- courses
   const co = { name: 'Lait', aisle: 'frais', done: false, archived: false, times: 1, createdAt: now, by: 'a' };
   await good('article de courses', 'courses', 'c1', co);

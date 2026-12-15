@@ -37,12 +37,23 @@ service cloud.firestore {
         allow read, delete: if inHome();
         allow create, update: if inHome() && validEvent(request.resource.data);
         function validEvent(d) {
-          return d.keys().hasOnly(['title', 'date', 'time', 'who', 'by'])
+          return d.keys().hasOnly(['title', 'date', 'time', 'who', 'by', 'rec', 'recurring', 'place', 'note', 'takes', 'brings', 'skip', 'over'])
             && d.keys().hasAll(['title', 'date'])
             && text1(d.title, 140) && dateOk(d.date)
             && (d.get('time', '') == '' || d.get('time', '').matches('^([01][0-9]|2[0-3]):[0-5][0-9]$'))
             && (d.get('who', 'all') == 'all' || member(d.get('who', 'all')))
-            && memberOr(d.get('by', ''), '');
+            && memberOr(d.get('by', ''), '') && memberOr(d.get('takes', ''), '') && memberOr(d.get('brings', ''), '')
+            && text(d.get('place', ''), 80) && text(d.get('note', ''), 200)
+            && d.get('recurring', false) is bool
+            && validRec(d.get('rec', {'freq': 'weekly'}))
+            && d.get('skip', []) is list && d.get('skip', []).size() <= 100
+            && d.get('over', {}) is map && d.get('over', {}).size() <= 100;
+        }
+        // répétition : chaque semaine, toutes les 2 semaines ou chaque mois, avec une date de fin facultative
+        function validRec(r) {
+          return r is map && r.keys().hasOnly(['freq', 'until'])
+            && r.get('freq', '') in ['weekly', 'biweekly', 'monthly']
+            && (r.get('until', '') == '' || dateOk(r.get('until', '')));
         }
       }
 

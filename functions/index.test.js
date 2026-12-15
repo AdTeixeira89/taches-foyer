@@ -277,3 +277,38 @@ test('purge : journaux et appareils anciens effacés, durée configurable, réce
   await fns.purgeLogs.run({});
   assert.deepEqual(state.purged.sort(), ['dv1', 'l1', 'l2']);
 });
+
+/* ---------- calendrier : séries d'événements (veille à 18 h, sans doublon) ---------- */
+test('séries : la veille d\'une occurrence, un seul rappel (école chaque semaine, lieu et qui emmène)', async () => {
+  reset();
+  const lib = notifyLib(), tomorrow = lib.addDaysYmd(lib.ymdInZone(Date.now(), 'Europe/Paris'), 1);
+  const start = lib.addDaysYmd(tomorrow, -21);   // la série a commencé il y a 3 semaines : demain est une occurrence
+  state.settings = {names: {a: 'Papa', b: 'Maman', c: 'Léa'}}; state.devices.push({id: 'd9', token: 'tok-c', who: 'c'});
+  state.events = [{id: 's1', code: CODE, data: {title: 'Foot', date: start, time: '14:00', who: 'c', place: 'Stade', takes: 'a', brings: 'b', rec: {freq: 'weekly'}, recurring: true}}];
+  await fns.sendEventReminders.run({});
+  assert.equal(state.sent.length, 1, 'un seul message malgré les deux requêtes (date et séries)');
+  assert.match(state.sent[0].notification.body, /Foot à 14:00 · Stade · Papa emmène, Maman ramène/);
+  await fns.sendEventReminders.run({});
+  assert.equal(state.sent.length, 1, 'pas de doublon au second passage');
+});
+test('séries : jour sans occurrence, occurrence supprimée, série terminée : aucun rappel', async () => {
+  reset();
+  const lib = notifyLib(), tomorrow = lib.addDaysYmd(lib.ymdInZone(Date.now(), 'Europe/Paris'), 1);
+  state.events = [
+    {id: 'n1', code: CODE, data: {title: 'Mardi seulement', date: lib.addDaysYmd(tomorrow, -3), who: 'all', rec: {freq: 'weekly'}, recurring: true}},
+    {id: 'n2', code: CODE, data: {title: 'Supprimée', date: lib.addDaysYmd(tomorrow, -7), who: 'all', rec: {freq: 'weekly'}, recurring: true, skip: [tomorrow]}},
+    {id: 'n3', code: CODE, data: {title: 'Terminée', date: lib.addDaysYmd(tomorrow, -14), who: 'all', rec: {freq: 'weekly', until: lib.addDaysYmd(tomorrow, -7)}, recurring: true}}];
+  await fns.sendEventReminders.run({});
+  assert.equal(state.sent.length, 0);
+});
+test('séries : occurrence modifiée ou déplacée vers demain', async () => {
+  reset();
+  const lib = notifyLib(), tomorrow = lib.addDaysYmd(lib.ymdInZone(Date.now(), 'Europe/Paris'), 1), dayAfter = lib.addDaysYmd(tomorrow, 1);
+  state.events = [
+    {id: 'o1', code: CODE, data: {title: 'Piscine', date: lib.addDaysYmd(tomorrow, -7), time: '17:00', who: 'all', rec: {freq: 'weekly'}, recurring: true, over: {[tomorrow]: {time: '18:30', place: 'Bassin 2'}}}},
+    {id: 'o2', code: CODE, data: {title: 'Danse', date: lib.addDaysYmd(dayAfter, -7), who: 'b', rec: {freq: 'weekly'}, recurring: true, over: {[dayAfter]: {date: tomorrow}}}}];
+  await fns.sendEventReminders.run({});
+  assert.equal(state.sent.length, 2);
+  assert.match(state.sent.find(m => /Piscine/.test(m.notification.body)).notification.body, /Piscine à 18:30 · Bassin 2/);
+  assert.ok(state.sent.find(m => /Danse/.test(m.notification.body)), 'occurrence déplacée à demain');
+});

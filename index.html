@@ -537,6 +537,8 @@ input[type=text],input[type=date],input[type=time],select,textarea{border-radius
 }
 @media (min-width:900px){.banner{margin-left:224px}}
 /* écran tactile : cibles d'au moins 44 px (placé en dernier pour l'emporter sur les styles des composants) */
+/* calendrier : séries */
+.ev-note{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
 /* validation douce des points */
 .hero-pend{grid-column:1/-1;margin:6px 0 0;font-size:13px;font-weight:700;position:relative;z-index:1;background:rgba(255,255,255,.22);border-radius:12px;padding:6px 10px}
 .pill.pend{background:#fff0cc;color:#7a4b00}
@@ -1444,39 +1446,137 @@ function renderTasks(){
   }).join('');
 }
 
+/* RECUR:BEGIN (bloc identique dans index.html : testé par notify.test.js) */
+// Événement qui se répète : `date` = première occurrence, `rec` = {freq: 'weekly' | 'biweekly' | 'monthly', until: 'AAAA-MM-JJ' (facultatif)},
+// `skip` = dates supprimées, `over` = exceptions {<date d'origine>: {title, time, who, place, note, takes, brings, date (déplacée)}}.
+const REC_FREQ = ['weekly', 'biweekly', 'monthly'];
+const REC_FIELDS = ['title', 'time', 'who', 'place', 'note', 'takes', 'brings'];
+const ymdParse = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? [+m[1], +m[2], +m[3]] : null; };
+const ymdDay = s => { const p = ymdParse(s); return p ? Math.round(Date.UTC(p[0], p[1] - 1, p[2]) / 864e5) : NaN; };
+const ymdPlus = (s, n) => { const d = new Date((ymdDay(s) + n) * 864e5); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0'); };
+const monthLen = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+function recOccursOn(ev, date){
+  if (!ev || !ymdParse(ev.date) || !ymdParse(date)) return false;
+  const rec = ev.rec;
+  if (!rec || REC_FREQ.indexOf(rec.freq) < 0) return ev.date === date;
+  if (date < ev.date || (ymdParse(rec.until) && date > rec.until)) return false;
+  const diff = ymdDay(date) - ymdDay(ev.date);
+  if (rec.freq === 'weekly') return diff % 7 === 0;
+  if (rec.freq === 'biweekly') return diff % 14 === 0;
+  const a = ymdParse(ev.date), b = ymdParse(date);   // chaque mois : même jour, ou le dernier jour du mois s'il est plus court
+  return b[2] === Math.min(a[2], monthLen(b[0], b[1]));
+}
+// l'événement tel qu'il a lieu ce jour-là (exceptions appliquées), ou null : pas d'occurrence, supprimée, ou déplacée ailleurs
+function occurrenceOf(ev, date){
+  if (!ev) return null;
+  const over = ev.over || {}, skip = Array.isArray(ev.skip) ? ev.skip : [];
+  const make = (orig, o) => { const r = Object.assign({}, ev, {date: o && ymdParse(o.date) ? o.date : orig, occ: orig}); REC_FIELDS.forEach(k => { if (o && typeof o[k] === 'string') r[k] = o[k]; }); return r; };
+  if (!ev.rec) return ev.date === date ? make(ev.date, null) : null;
+  if (recOccursOn(ev, date) && skip.indexOf(date) < 0 && !(over[date] && ymdParse(over[date].date) && over[date].date !== date)) return make(date, over[date]);
+  const moved = Object.keys(over).filter(k => over[k] && over[k].date === date && k !== date && skip.indexOf(k) < 0 && recOccursOn(ev, k))[0];
+  return moved ? make(moved, over[moved]) : null;
+}
+/* RECUR:END */
+
 /* ---------- calendrier ---------- */
+// Occurrences entre deux dates (comprises) : événements simples + séries développées (exceptions appliquées). Chaque élément porte `occ`, sa date d'origine.
+function occList(from, to){
+  const out = [];
+  state.events.forEach(ev => {
+    if (!ev.rec) { if (ev.date >= from && ev.date <= to) out.push(Object.assign({}, ev, {occ: ev.date})); return; }
+    for (let d = from; d <= to; d = ymdPlus(d, 1)) { const o = occurrenceOf(ev, d); if (o) out.push(o); }
+  });
+  return out.sort(evSort);
+}
+const upcomingEvents = n => occList(todayStr(), ymdPlus(todayStr(), 180)).slice(0, n || 999);
+const REC_LABELS = {weekly: 'Chaque semaine', biweekly: 'Toutes les deux semaines', monthly: 'Chaque mois'};
 function evSort(a, b){
   if (a.date !== b.date) return a.date < b.date ? -1 : 1;
   return (a.time || '').localeCompare(b.time || '');
 }
-const evOn = d => state.events.filter(e => e.date === d).sort(evSort);
+const evOn = d => occList(d, d);
 function evRow(e, withDate){
   const who = COLORS[e.who] ? e.who : 'all';
-  return '<li><button type="button" class="ev" data-action="editEvent" data-id="' + esc(e.id) + '" style="--pc:' + COLORS[who] + '"><span class="bar"></span><span class="ev-main"><span class="ev-title">' + esc(e.title) + '</span>' +
-    '<span class="meta">' + (withDate ? '<span>' + esc(relDate(e.date)) + '</span>' : '') + (e.time ? '<span>' + esc(e.time) + '</span>' : '') + '<span>' + esc(pname(who)) + '</span></span></span></button></li>';
+  return '<li><button type="button" class="ev" data-action="editEvent" data-id="' + esc(e.id) + '" data-occ="' + esc(e.occ || e.date) + '" style="--pc:' + COLORS[who] + '"><span class="bar"></span><span class="ev-main"><span class="ev-title">' + esc(e.title) + '</span>' +
+    '<span class="meta">' + (withDate ? '<span>' + esc(relDate(e.date)) + '</span>' : '') + (e.time ? '<span>' + esc(e.time) + '</span>' : '') + '<span>' + esc(pname(who)) + '</span>' +
+    (e.rec && REC_LABELS[e.rec.freq] ? '<span>↻ ' + esc(REC_LABELS[e.rec.freq]) + '</span>' : '') + (e.place ? '<span>' + esc(e.place) + '</span>' : '') +
+    (e.takes ? '<span>' + esc(pname(e.takes)) + ' emmène</span>' : '') + (e.brings ? '<span>' + esc(pname(e.brings)) + ' ramène</span>' : '') + '</span>' +
+    (e.note ? '<span class="ev-note">' + esc(e.note) + '</span>' : '') + '</span></button></li>';
 }
-function eventSheet(e, date){
-  const isNew = !e;
+// occ : date d'origine de l'occurrence modifiée (« cette occurrence seulement ») ; sinon on modifie l'événement ou toute la série
+function eventSheet(e, date, occ){
+  const isNew = !e, one = !!occ && !!e;
+  const base = e;
+  if (one) e = Object.assign({}, e, occurrenceOf(e, occ) || {}, {date: (occurrenceOf(e, occ) || {}).date || occ});
   e = e || {title:'', date: date || todayStr(), time:'', who:'all'};
   const who = activePeople().map(p => [p, pname(p), COLORS[p]]).concat([['all', 'Toute la famille', COLORS.all]]);
+  const people = [['', 'Personne']].concat(activePeople().map(p => [p, pname(p)]));
+  const sel = (name, cur) => '<select name="' + name + '">' + people.map(o => '<option value="' + esc(o[0]) + '"' + (o[0] === (cur || '') ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select>';
+  const rec = (!one && e.rec && REC_LABELS[e.rec.freq]) ? e.rec : null;
   const body =
+    (one ? '<p class="help">Cette occurrence seulement : le reste de la série ne change pas.</p>' : '') +
     '<label class="fld"><span>Titre</span><input type="text" name="title" maxlength="140" autocomplete="off" value="' + esc(e.title) + '" placeholder="Ex. Dentiste"></label>' +
-    '<div class="row fld"><label style="flex:1"><span class="lab" style="display:block;font-size:13px;color:var(--muted);margin-bottom:5px">Date</span><input type="date" name="date" value="' + esc(e.date) + '"></label>' +
+    '<div class="row fld"><label style="flex:1"><span class="lab" style="display:block;font-size:13px;color:var(--muted);margin-bottom:5px">' + (one ? 'Date (changer pour déplacer)' : rec ? 'Première date' : 'Date') + '</span><input type="date" name="date" value="' + esc(e.date) + '"></label>' +
     '<label style="flex:1"><span class="lab" style="display:block;font-size:13px;color:var(--muted);margin-bottom:5px">Heure (facultatif)</span><input type="time" name="time" value="' + esc(e.time) + '"></label></div>' +
     '<div class="fld"><span class="lab">Pour</span>' + radios('who', who, COLORS[e.who] ? e.who : 'all') + '</div>' +
-    (push.configured() ? '<p class="help">Une notification est envoyée la veille à 18 h à la personne concernée (à toute la famille si l’événement est pour tous).' + (push.on() ? '' : ' Active les notifications dans les Paramètres pour la recevoir sur ce téléphone.') + '</p>' : '') +
+    (one ? '' : '<div class="fld"><span class="lab">Répéter</span>' + radios('rep', [['', 'Jamais'], ['weekly', 'Chaque semaine'], ['biweekly', 'Toutes les 2 semaines'], ['monthly', 'Chaque mois']], rec ? rec.freq : '') +
+      '<label class="fld" style="margin-top:8px"><span>Jusqu’au (facultatif)</span><input type="date" name="until" value="' + esc(rec && rec.until || '') + '"></label></div>') +
+    '<label class="fld"><span>Lieu (facultatif)</span><input type="text" name="place" maxlength="80" autocomplete="off" value="' + esc(e.place || '') + '" placeholder="Ex. Stade municipal"></label>' +
+    '<label class="fld"><span>Note pratique (facultatif)</span><input type="text" name="note" maxlength="200" autocomplete="off" value="' + esc(e.note || '') + '" placeholder="Ex. Prendre la gourde"></label>' +
+    '<div class="row fld"><label style="flex:1"><span class="lab" style="display:block;font-size:13px;color:var(--muted);margin-bottom:5px">Qui emmène</span>' + sel('takes', e.takes) + '</label>' +
+    '<label style="flex:1"><span class="lab" style="display:block;font-size:13px;color:var(--muted);margin-bottom:5px">Qui ramène</span>' + sel('brings', e.brings) + '</label></div>' +
+    (push.configured() ? '<p class="help">Une notification est envoyée la veille à 18 h à la personne concernée (à toute la famille si l’événement est pour tous)' + (rec || one ? ', pour chaque occurrence' : '') + '.' + (push.on() ? '' : ' Active les notifications dans les Paramètres pour la recevoir sur ce téléphone.') + '</p>' : '') +
     '<div class="sheet-actions"><button type="submit" class="btn primary">Enregistrer</button>' +
     (isNew ? '' : '<button type="button" class="btn danger" data-action="sheetDelete">Supprimer</button>') + '</div>';
-  openSheet(isNew ? 'Nouvel événement' : 'Modifier l’événement', body, async f => {
+  openSheet(isNew ? 'Nouvel événement' : one ? 'Modifier cette occurrence' : 'Modifier l’événement', body, async f => {
     const title = val(f, 'title');
     if (!title) { f.elements.title.focus(); return false; }
     const d = val(f, 'date');
     if (!validDate(d)) { f.elements.date.focus(); return false; }
-    const data = {title, date: d, time: val(f, 'time'), who: radio(f, 'who') || 'all'};
+    const fields = {title, time: val(f, 'time'), who: radio(f, 'who') || 'all', place: val(f, 'place'), note: val(f, 'note'), takes: f.elements.takes.value, brings: f.elements.brings.value};
+    if (one) {
+      const over = Object.assign({}, base.over || {}), o = Object.assign({}, fields);
+      if (d !== occ) o.date = d;
+      over[occ] = o;
+      cal.sel = d;
+      return run(() => store.set('events', base.id, Object.assign(strip(base), {over})));
+    }
+    const data = Object.assign(isNew ? {} : strip(e), {title, date: d}, fields);
+    ['place', 'note', 'takes', 'brings'].forEach(k => { if (!data[k]) delete data[k]; });
+    const freq = radio(f, 'rep'), until = val(f, 'until');
+    if (REC_FREQ.indexOf(freq) >= 0) { data.rec = {freq}; if (validDate(until) && until >= d) data.rec.until = until; data.recurring = true; }
+    else { delete data.rec; delete data.recurring; delete data.skip; delete data.over; }
     if (isNew) data.by = meOf();
     cal.sel = d;
     return run(() => store.set('events', isNew ? uid() : e.id, data));
-  }, isNew ? {} : {onDelete: () => deleteWithUndo('events', e, 'Événement supprimé')});
+  }, isNew ? {} : {onDelete: () => e.rec || base.rec ? deleteScopeSheet(base, occ || e.date) : deleteWithUndo('events', e, 'Événement supprimé')});
+}
+// série : que modifier ?
+function scopeSheet(e, occ){
+  openSheet('Cet événement se répète',
+    '<p class="help">« ' + esc(e.title) + ' » · ' + esc(REC_LABELS[e.rec.freq] || '') + '. Que veux-tu modifier ?</p>' +
+    '<div class="late-opts"><button type="button" class="btn primary" data-action="scope" data-s="one" data-id="' + esc(e.id) + '" data-occ="' + esc(occ) + '">Cette occurrence seulement (' + esc(fmtShort.format(parseYmd(occ))) + ')</button>' +
+    '<button type="button" class="btn" data-action="scope" data-s="series" data-id="' + esc(e.id) + '" data-occ="' + esc(occ) + '">Toute la série</button>' +
+    '<button type="button" class="btn quiet" data-action="closeSheet">Annuler</button></div>', async () => false);
+}
+function deleteScopeSheet(e, occ){
+  openSheet('Supprimer dans la série',
+    '<p class="help">« ' + esc(e.title) + ' » · ' + esc(fmtShort.format(parseYmd(occ))) + '. Que veux-tu supprimer ?</p>' +
+    '<div class="late-opts"><button type="button" class="btn" data-action="delScope" data-s="one" data-id="' + esc(e.id) + '" data-occ="' + esc(occ) + '">Cette occurrence seulement</button>' +
+    '<button type="button" class="btn" data-action="delScope" data-s="following" data-id="' + esc(e.id) + '" data-occ="' + esc(occ) + '">Celle-ci et les suivantes</button>' +
+    '<button type="button" class="btn danger" data-action="delScope" data-s="all" data-id="' + esc(e.id) + '" data-occ="' + esc(occ) + '">Toute la série</button>' +
+    '<button type="button" class="btn quiet" data-action="closeSheet">Annuler</button></div>', async () => false);
+}
+function deleteOccurrences(e, occ, scope){
+  const copy = Object.assign({}, e);
+  let msg = 'Occurrence supprimée', next = null;
+  if (scope === 'one') { const skip = (e.skip || []).concat(occ).filter((x, i, l) => l.indexOf(x) === i).slice(-100); next = Object.assign(strip(e), {skip}); }
+  else if (scope === 'following' && occ > e.date) { next = Object.assign(strip(e), {rec: Object.assign({}, e.rec, {until: ymdPlus(occ, -1)})}); msg = 'Occurrences supprimées'; }
+  else msg = 'Série supprimée';
+  run(async () => {
+    if (next) await store.set('events', e.id, next); else await store.remove('events', e.id);
+    toast(msg, async () => { await run(() => store.set('events', copy.id, strip(copy))); });
+  });
 }
 function weekStart(d){ const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }
 function renderCal(){
@@ -1486,12 +1586,12 @@ function renderCal(){
     '<span class="sep"></span><button type="button" class="btn primary" data-action="newEvent">+ Événement</button>';
 
   const today = todayStr();
-  const upcoming = state.events.filter(e => e.date >= today).sort(evSort);
+  const upcoming = upcomingEvents();
   let html = '';
 
   if (ui.calMode === 'list') {
     html += upcoming.length ? groupByDate(upcoming) : '<p class="empty">Aucun événement à venir.</p>';
-    const past = state.events.filter(e => e.date < today).sort(evSort).reverse();
+    const past = state.events.filter(e => !e.rec && e.date < today).map(e => Object.assign({}, e, {occ: e.date})).concat(occList(ymdPlus(today, -90), ymdPlus(today, -1)).filter(o => o.rec)).sort(evSort).reverse();
     if (past.length) {
       html += '<p><button type="button" class="link" data-action="showPast">' + (cal.showPast ? 'Masquer les événements passés' : 'Voir les événements passés (' + past.length + ')') + '</button></p>';
       if (cal.showPast) html += groupByDate(past);
@@ -2474,7 +2574,7 @@ function renderHome(){
   const doneToday = keptPoints().filter(p => p.who === me && p.day === today).length;
   const tot = doneToday + dueNow.length, pct = tot ? Math.round(doneToday / tot * 100) : 0;
   const later = mine.filter(x => x.due && x.due > today).sort(taskSort).slice(0, 3);
-  const evs = state.events.filter(e => e.date >= today).sort(evSort).slice(0, 2);
+  const evs = upcomingEvents(2);
   const jk = Object.keys(JOKERS).reduce((s, k) => s + jokersLeft(me, k), 0);
   const waiting = visibleSpins().filter(s => s.who === me && !s.used && s.prize !== 'joker').length;
   const ppl = peopleFor(wk), t = totalsOf(wk);
@@ -3066,7 +3166,9 @@ document.addEventListener('click', ev => {
     case 'calToday': cal.anchor = new Date(); cal.sel = todayStr(); renderCal(); break;
     case 'selDay': cal.sel = el.dataset.date; renderCal(); break;
     case 'newEvent': if (state.canWrite) eventSheet(null, cal.sel); break;
-    case 'editEvent': { const e = byId('events', id); if (e && state.canWrite) eventSheet(e); break; }
+    case 'editEvent': { const e = byId('events', id); if (e && state.canWrite) { if (e.rec) scopeSheet(e, el.dataset.occ || e.date); else eventSheet(e); } break; }
+    case 'scope': { const e = byId('events', id); if (e && state.canWrite) { closeSheet(); if (el.dataset.s === 'one') eventSheet(e, null, el.dataset.occ); else eventSheet(e); } break; }
+    case 'delScope': { const e = byId('events', id); if (e && state.canWrite) { closeSheet(); deleteOccurrences(e, el.dataset.occ, el.dataset.s); } break; }
     case 'showPast': cal.showPast = !cal.showPast; renderCal(); break;
     case 'popClose': $('#pop').hidden = true; break;
     case 'celebrate': celebrateChampion(curWeek()); break;
