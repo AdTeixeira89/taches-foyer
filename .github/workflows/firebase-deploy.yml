@@ -1,9 +1,17 @@
 name: Déploiement Firebase (notifications)
 
 # Déploie les Cloud Functions (functions/), les règles et les index Firestore (firestore.rules, firestore.indexes.json) du projet taches-foyer.
-#  - à la main : onglet Actions, « Déploiement Firebase (notifications) », Run workflow
+#  - à la main : onglet Actions, « Déploiement Firebase (notifications) », Run workflow (branche main seulement)
 #  - automatiquement : quand un de ces fichiers change sur main
-# Il faut le secret FIREBASE_SERVICE_ACCOUNT (clé JSON d'un compte de service), voir le README.
+# Il faut le secret FIREBASE_SERVICE_ACCOUNT (clé JSON d'un compte de service), voir play/PUBLICATION.md.
+#
+# Protections :
+#  - jamais déclenché par une pull request ni par une branche : le secret n'est donc jamais lu par du code non relu ;
+#  - le job ne tourne que sur la branche main du dépôt d'origine ;
+#  - le secret n'est passé qu'à deux étapes (vérification de présence, authentification), jamais à npm ni aux tests ;
+#  - la clé n'est jamais affichée dans les journaux ;
+#  - droits GitHub minimaux (lecture du code seulement) ;
+#  - pour aller plus loin : protéger la branche main (revue obligatoire) et remplacer la clé par la fédération d'identité (voir play/PUBLICATION.md).
 on:
   workflow_dispatch: {}
   push:
@@ -14,6 +22,7 @@ on:
       - 'firestore.indexes.json'
       - 'firebase.json'
       - '.firebaserc'
+      - '.github/workflows/firebase-deploy.yml'
 
 permissions:
   contents: read
@@ -25,18 +34,20 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    env:
-      SA_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    timeout-minutes: 20
+    if: github.ref == 'refs/heads/main' && github.repository == 'AdTeixeira89/taches-foyer'
     steps:
       - name: Vérifier la clé du compte de service
         id: key
+        env:
+          SA_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
           if [ -z "$SA_KEY" ]; then
             if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
               echo "::error::Le secret FIREBASE_SERVICE_ACCOUNT est absent : ajoute-le (Settings, Secrets and variables, Actions), puis relance."
               exit 1
             fi
-            echo "::warning::Le secret FIREBASE_SERVICE_ACCOUNT est absent : rien n'est déployé (voir le README, « Déploiement automatique depuis GitHub »)."
+            echo "::warning::Le secret FIREBASE_SERVICE_ACCOUNT est absent : rien n'est déployé (voir play/PUBLICATION.md)."
             echo "present=false" >> "$GITHUB_OUTPUT"
           else
             echo "present=true" >> "$GITHUB_OUTPUT"
@@ -44,6 +55,8 @@ jobs:
 
       - uses: actions/checkout@v4
         if: steps.key.outputs.present == 'true'
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v4
         if: steps.key.outputs.present == 'true'
@@ -52,9 +65,10 @@ jobs:
           cache: npm
           cache-dependency-path: functions/package-lock.json
 
+      # installation et tests AVANT l'authentification : aucun script d'installation ne voit la clé
       - name: Installer les dépendances des fonctions
         if: steps.key.outputs.present == 'true'
-        run: npm ci --prefix functions
+        run: npm ci --ignore-scripts --prefix functions
 
       - name: Tester la logique des notifications
         if: steps.key.outputs.present == 'true'

@@ -278,3 +278,96 @@ test('appareil qui coupe un type : il ne reçoit plus ce type, mais reçoit les 
   assert.deepEqual(pick({to: ['a'], cat: 'week'}), ['t2']);
   assert.deepEqual(pick({to: ['a']}), ['t1', 't2'], 'message sans type : jamais filtré');
 });
+
+
+/* ---------- anti-spam : logique pure ---------- */
+test('limitDevices : les plus récents, au plus 20, sans jeton en double', () => {
+  const l = []; for (let i = 0; i < 40; i++) l.push({token: 't' + i, who: 'a', updatedAt: i}); l.push({token: 't39', who: 'a', updatedAt: 5}, {token: '', who: 'a', updatedAt: 99}, null);
+  const r = n.limitDevices(l);
+  assert.equal(r.length, 20); assert.equal(r[0].token, 't39'); assert.equal(new Set(r.map(d => d.token)).size, 20);
+  assert.equal(n.limitDevices(l, 3).length, 3);
+});
+test('quotaAllow : autorise jusqu\'à la limite puis bloque', () => {
+  assert.equal(n.quotaAllow(0, 5, 300), 5);
+  assert.equal(n.quotaAllow(298, 5, 300), 2);
+  assert.equal(n.quotaAllow(300, 1, 300), 0);
+  assert.equal(n.quotaAllow(500, 1, 300), 0);
+  assert.equal(n.quotaAllow('x', 3, 300), 3);
+});
+test('claimDecision : nouvelle, envoyée, en cours récent, en cours périmé', () => {
+  const now = 1e12;
+  assert.equal(n.claimDecision(null, now), 'claim');
+  assert.equal(n.claimDecision({state: 'sent', at: now - 10}, now), 'skip');
+  assert.equal(n.claimDecision({at: now - 10}, now), 'skip', 'ancien format (sans état) = déjà envoyé');
+  assert.equal(n.claimDecision({state: 'sending', at: now - 1000}, now), 'skip');
+  assert.equal(n.claimDecision({state: 'sending', at: now - n.SENDING_STALE_MS - 1}, now), 'claim');
+});
+test('purgeCutoff : durée en jours (30 par défaut, bornée)', () => {
+  const now = Date.UTC(2026, 11, 15);
+  assert.equal(n.purgeCutoff(now), now - 30 * 864e5);
+  assert.equal(n.purgeCutoff(now, 7), now - 7 * 864e5);
+  assert.equal(n.purgeCutoff(now, 0), now - 30 * 864e5);
+  assert.equal(n.purgeCutoff(now, 5000), now - 365 * 864e5);
+});
+
+/* ---------- calendrier : répétitions ---------- */
+const fs = require('node:fs'), pathM = require('node:path');
+const school = {title: 'École', date: '2026-12-07', time: '08:30', who: 'c', rec: {freq: 'weekly'}};
+test('chaque semaine : tous les lundis à partir du premier, jamais avant', () => {
+  assert.ok(n.recOccursOn(school, '2026-12-07'));
+  assert.ok(n.recOccursOn(school, '2026-12-14'));
+  assert.ok(n.recOccursOn(school, '2027-06-28'));
+  assert.ok(!n.recOccursOn(school, '2026-12-08'));
+  assert.ok(!n.recOccursOn(school, '2026-11-30'), 'pas avant la première date');
+});
+test('toutes les deux semaines', () => {
+  const e = {title: 'Garde', date: '2026-12-07', rec: {freq: 'biweekly'}};
+  assert.ok(n.recOccursOn(e, '2026-12-21') && !n.recOccursOn(e, '2026-12-14') && n.recOccursOn(e, '2027-01-04'));
+});
+test('chaque mois : même jour, dernier jour du mois s\'il est plus court', () => {
+  const e = {title: 'Loyer', date: '2026-01-31', rec: {freq: 'monthly'}};
+  assert.ok(n.recOccursOn(e, '2026-01-31') && n.recOccursOn(e, '2026-02-28') && n.recOccursOn(e, '2026-03-31') && n.recOccursOn(e, '2028-02-29'));
+  assert.ok(!n.recOccursOn(e, '2026-02-27') && !n.recOccursOn(e, '2026-03-30'));
+  const m = {title: 'Cours', date: '2026-12-15', rec: {freq: 'monthly'}};
+  assert.ok(n.recOccursOn(m, '2027-01-15') && !n.recOccursOn(m, '2027-01-16'));
+});
+test('date de fin : incluse, rien après', () => {
+  const e = Object.assign({}, school, {rec: {freq: 'weekly', until: '2026-12-21'}});
+  assert.ok(n.recOccursOn(e, '2026-12-21') && !n.recOccursOn(e, '2026-12-28'));
+});
+test('événement sans répétition : seulement son jour (anciennes données)', () => {
+  const e = {title: 'Dentiste', date: '2026-12-21'};
+  assert.ok(n.recOccursOn(e, '2026-12-21') && !n.recOccursOn(e, '2026-12-28'));
+  assert.equal(n.occurrenceOf(e, '2026-12-21').title, 'Dentiste');
+  assert.equal(n.occurrenceOf(e, '2026-12-22'), null);
+});
+test('une occurrence supprimée disparaît, les autres restent', () => {
+  const e = Object.assign({}, school, {skip: ['2026-12-14']});
+  assert.equal(n.occurrenceOf(e, '2026-12-14'), null);
+  assert.equal(n.occurrenceOf(e, '2026-12-21').title, 'École');
+});
+test('une occurrence modifiée garde le reste de la série', () => {
+  const e = Object.assign({}, school, {over: {'2026-12-14': {time: '10:00', place: 'Salle B'}}});
+  const o = n.occurrenceOf(e, '2026-12-14');
+  assert.equal(o.time, '10:00'); assert.equal(o.place, 'Salle B'); assert.equal(o.title, 'École'); assert.equal(o.occ, '2026-12-14');
+  assert.equal(n.occurrenceOf(e, '2026-12-21').time, '08:30');
+});
+test('une occurrence déplacée : plus à sa date d\'origine, présente à la nouvelle', () => {
+  const e = Object.assign({}, school, {over: {'2026-12-14': {date: '2026-12-16'}}});
+  assert.equal(n.occurrenceOf(e, '2026-12-14'), null);
+  const m = n.occurrenceOf(e, '2026-12-16');
+  assert.ok(m && m.date === '2026-12-16' && m.occ === '2026-12-14' && m.title === 'École');
+  const e2 = Object.assign({}, e, {skip: ['2026-12-14']});
+  assert.equal(n.occurrenceOf(e2, '2026-12-16'), null, 'déplacée puis supprimée');
+});
+test('veille d\'un événement : lieu, qui emmène, qui ramène', () => {
+  const nm = n.nameResolver({names: {a: 'Papa', b: 'Maman', c: 'Léa'}});
+  const m = n.planEventTomorrow({title: 'Foot', date: '2026-12-19', time: '14:00', who: 'c', place: 'Stade municipal', takes: 'a', brings: 'b'}, nm);
+  assert.equal(m[0].body, 'Foot à 14:00 · Stade municipal · Papa emmène, Maman ramène');
+  assert.deepEqual(m[0].to, ['c']);
+  assert.equal(n.planEventTomorrow({title: 'Dentiste', date: '2026-12-19'})[0].body, 'Dentiste (toute la famille)');
+});
+test('même code de répétition dans l\'application et dans les fonctions', () => {
+  const grab = f => { const s = fs.readFileSync(f, 'utf8'); const i = s.indexOf('/* RECUR:BEGIN'), j = s.indexOf('/* RECUR:END */'); return s.slice(s.indexOf('\n', i), j).trim(); };
+  assert.equal(grab(pathM.join(__dirname, '..', 'index.html')), grab(pathM.join(__dirname, 'notify.js')));
+});

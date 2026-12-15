@@ -143,6 +143,13 @@ main{max-width:980px;margin:0 auto;padding:12px 14px 96px}
 .shop-row .chk{width:44px;height:44px;flex:none;display:grid;place-items:center}
 .shop-row .nm{flex:1;min-width:0;text-align:left;padding:12px 4px;overflow-wrap:anywhere;font-weight:600}
 .shop-ord{display:block;font-size:12.5px;font-weight:700;color:var(--primary);margin-top:2px}
+.shop-qty{display:inline-block;margin-left:8px;padding:1px 9px;border-radius:999px;background:var(--tint);color:var(--primary);font-size:13px;font-weight:800;vertical-align:1px}
+.shop-prod{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+.order-qty{font-size:19px;font-weight:800;margin:0 0 6px;color:var(--primary)}
+.order-ask{border:2px solid var(--primary);border-radius:14px;padding:12px;margin:10px 0}
+.order-ask .row{display:flex;gap:8px;flex-wrap:wrap}
+.order-card{border:2px solid var(--primary)}
+.memo-pre{white-space:pre-wrap;word-break:break-word;background:var(--tint);color:var(--ink);border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;max-height:34vh;overflow:auto;margin:0 0 10px}
 .order-name{font-size:22px;font-weight:800;margin:6px 0 2px;overflow-wrap:anywhere}
 .shop-row.done .nm{text-decoration:line-through;color:var(--muted);font-weight:500}
 .gate{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
@@ -314,16 +321,16 @@ select{color:var(--ink);font-family:inherit}
 }
 body{font-family:var(--font);background:var(--bg);color:var(--ink);font-size:15.5px}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
-  background:radial-gradient(60% 38% at 95% 0%,rgba(108,76,241,.13),transparent 70%),radial-gradient(50% 32% at 0% 18%,rgba(24,191,174,.11),transparent 70%)}
+  background:radial-gradient(60% 38% at 95% 0%,rgba(var(--glow1,108,76,241),.13),transparent 70%),radial-gradient(50% 32% at 0% 18%,rgba(var(--glow2,24,191,174),.11),transparent 70%)}
 h1,h2,h3{font-family:var(--font)}
 
 /* en-tête */
 .top{background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:0;padding:10px 14px;gap:10px;min-height:62px}
-.logo{width:42px;height:42px;display:block;flex:none;filter:drop-shadow(0 4px 8px rgba(108,76,241,.35))}
+.logo{width:42px;height:42px;display:block;flex:none;filter:drop-shadow(0 4px 8px rgba(var(--brand-rgb,108,76,241),.35))}
 .brand b{font-size:18px;font-weight:800;letter-spacing:-.01em}
 .me-btn{width:44px;height:44px;border-radius:50%;padding:0;display:grid;place-items:center;box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--tint)}
 .btn{min-height:46px;border-radius:16px;font-weight:700;padding:0 18px;border:1px solid var(--line);background:var(--surface);box-shadow:0 1px 0 rgba(0,0,0,.03)}
-.btn.primary{background:var(--grad);border-color:transparent;color:#fff;box-shadow:0 6px 16px rgba(108,76,241,.32)}
+.btn.primary{background:var(--grad);border-color:transparent;color:#fff;box-shadow:0 6px 16px rgba(var(--brand-rgb,108,76,241),.32)}
 .btn.small{min-height:38px;padding:0 14px;font-size:14px;border-radius:12px}
 .btn.quiet{border-color:transparent;background:transparent;color:var(--muted);box-shadow:none}
 .btn:active{transform:translateY(1px)}
@@ -369,7 +376,7 @@ main{padding:14px 14px 110px;max-width:1080px}
 .pill.pts{background:#fff3cf;color:#8a5b00}
 .pill.late{background:#ffe3dc;color:var(--late)}
 .pill.doing{background:var(--tint);color:var(--brand)}
-.pill.okp{background:#d9f7f2;color:#0b7d71}
+.pill.okp{background:#d9f7f2;color:#09685e}
 .pill.glass{background:rgba(255,255,255,.22);color:#fff}
 :root:not([data-theme="light"]) .pill.pts{--x:0}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pill.pts{background:#4a3a10;color:#ffd36a}:root:not([data-theme="light"]) .pill.late{background:#4a2218}:root:not([data-theme="light"]) .pill.okp{background:#0f3b36;color:#5fe0d0}}
@@ -377,7 +384,43 @@ main{padding:14px 14px 110px;max-width:1080px}
 
 /* avatars et illustrations */
 .av{display:inline-block;border-radius:50%;flex:none;overflow:hidden;line-height:0;box-shadow:0 0 0 2px var(--surface)}
+/* le clin d'œil et le sourire sont désactivés au repos ; les animations ne tournent que si html[data-avanim="on"] (réglage de l'appareil, réglage de la famille, et pas de « réduire les animations » demandé au système) */
 .av svg{width:100%;height:100%;display:block}
+.av .smile,.av .cheek{opacity:0}
+.av img{width:100%;height:100%;object-fit:cover;display:block;-webkit-user-drag:none}
+.av.photo{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--pc)}
+.av.smiling .smile,.av.smiling .cheek{opacity:1}
+html[data-avanim="on"] .av{transition:transform .2s}
+html[data-avanim="on"] .av svg{animation:avBreathe 4.6s ease-in-out infinite;animation-delay:var(--d,0s)}
+html[data-avanim="on"] .av .ey{transform-box:fill-box;transform-origin:center;animation:avBlink 5.4s infinite;animation-delay:var(--d,0s)}
+html[data-avanim="on"] .av.photo{animation:avFrame 4.6s ease-in-out infinite;animation-delay:var(--d,0s)}
+html[data-avanim="on"] .av.wink .e2{animation:avWink 1s ease both}
+html[data-avanim="on"] .av.wink.photo,html[data-avanim="on"] .av.cheer.photo{animation:avFramePop 1s ease both}
+html[data-avanim="on"] .av.cheer{animation:avJump .9s cubic-bezier(.3,.7,.4,1) both}
+@keyframes avBreathe{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+@keyframes avBlink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
+@keyframes avWink{0%{transform:scaleY(1)}15%,70%{transform:scaleY(.08)}100%{transform:scaleY(1)}}
+@keyframes avJump{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-14px) scale(1.08)}65%{transform:translateY(0) scale(.97)}100%{transform:translateY(0) scale(1)}}
+@keyframes avFrame{0%,100%{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--pc)}50%{box-shadow:0 0 0 2px var(--surface),0 0 0 6px var(--pc)}}
+@keyframes avFramePop{0%{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--pc)}40%{box-shadow:0 0 0 2px var(--surface),0 0 0 9px var(--pc)}100%{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--pc)}}
+.av-stars{position:fixed;z-index:60;pointer-events:none}
+.av-stars i{position:absolute;left:50%;top:40%;font-style:normal;color:var(--gold,#ffc83d);font-size:16px;text-shadow:0 1px 2px rgba(0,0,0,.25);animation:avStar 1.1s ease-out forwards;animation-delay:var(--sd,0s)}
+@keyframes avStar{0%{transform:translate(-50%,0) scale(.3);opacity:0}20%{opacity:1}100%{transform:translate(calc(-50% + var(--dx,0px)),-46px) scale(1.1) rotate(40deg);opacity:0}}
+@media (prefers-reduced-motion: reduce){.av,.av svg,.av .ey,.av.photo,.av-stars i{animation:none!important}}
+.pal{gap:8px}
+.pal-o{flex:1 1 140px}
+.pal-o>.pth-w{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px;text-align:left;width:100%}
+.pal-o .pth-w b{font-size:14px;margin-top:4px}
+.pal-o .pth-w small{font-size:12.5px;color:var(--muted);font-weight:600}
+.pth{position:relative;display:block;width:100%;height:58px;border:2px solid;border-radius:12px;overflow:hidden}
+.pth i{position:absolute;display:block}
+.pth-top{left:0;right:0;top:0;height:16px}
+.pth-card{left:8px;right:8px;top:22px;height:26px;border:1.5px solid;border-radius:7px}
+.pth-btn{left:14px;top:30px;width:28px;height:10px;border-radius:6px}
+.avpick{border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin:0 0 12px}
+.avpick summary{display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:700;min-height:44px}
+.avpick .avgrid{gap:4px}
+.avpick .sub{margin:10px 0 4px}
 .art{position:relative;flex:none;display:grid;place-items:center;border-radius:16px;background:linear-gradient(145deg,var(--g1),var(--g2));box-shadow:inset 0 -3px 0 rgba(0,0,0,.10),0 4px 10px rgba(60,40,140,.16)}
 .art .crown{position:absolute;top:-7px;right:-7px;width:20px;height:20px;border-radius:50%;background:var(--gold);display:grid;place-items:center;box-shadow:0 2px 4px rgba(0,0,0,.2);font-style:normal}
 
@@ -388,7 +431,7 @@ main{padding:14px 14px 110px;max-width:1080px}
 .col-h{gap:10px;padding:2px 0 10px}
 .col-h .nm{font-size:16px;font-weight:800}
 .col-h .ct{font-size:12.5px}
-.col-h .add{width:38px;height:38px;border-radius:50%;background:var(--grad);color:#fff;font-size:24px;box-shadow:0 4px 12px rgba(108,76,241,.3)}
+.col-h .add{width:38px;height:38px;border-radius:50%;background:var(--grad);color:#fff;font-size:24px;box-shadow:0 4px 12px rgba(var(--brand-rgb,108,76,241),.3)}
 .col-h .add:hover{background:var(--grad);filter:brightness(1.05)}
 .pool{border:2px dashed color-mix(in srgb,var(--brand) 40%,transparent);border-radius:22px;padding:12px 14px;margin:4px 0 16px;background:color-mix(in srgb,var(--tint) 55%,transparent)}
 .pool h3{display:flex;gap:6px;align-items:center;color:var(--brand);font-size:15px;font-weight:800;margin:0 0 4px}
@@ -401,7 +444,7 @@ main{padding:14px 14px 110px;max-width:1080px}
 .tbody{min-width:0;display:block}
 .tcard .title{font-weight:800;font-size:15.5px;line-height:1.25}
 .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
-.tcard.s-done{opacity:.72}
+.tcard.s-done{opacity:1}
 .tcard.s-done .art{filter:grayscale(.7)}
 .tcard.s-done .title{text-decoration:line-through;color:var(--muted)}
 .assign{display:flex;gap:4px;flex:none}
@@ -537,6 +580,20 @@ input[type=text],input[type=date],input[type=time],select,textarea{border-radius
 }
 @media (min-width:900px){.banner{margin-left:224px}}
 /* écran tactile : cibles d'au moins 44 px (placé en dernier pour l'emporter sur les styles des composants) */
+/* calendrier : séries */
+.ev-note{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+/* validation douce des points */
+.hero-pend{grid-column:1/-1;margin:6px 0 0;font-size:13px;font-weight:700;position:relative;z-index:1;background:rgba(255,255,255,.22);border-radius:12px;padding:6px 10px}
+.pill.pend{background:#fff0cc;color:#7a4b00}
+:root:not([data-theme="light"]) .pill.pend{--x:0}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pill.pend{background:#4a3a10;color:#ffd36a}}
+:root[data-theme="dark"] .pill.pend{background:#4a3a10;color:#ffd36a}
+.pts-big.pend{font-size:22px}
+.qrow{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.qrow:first-of-type{border-top:0}
+.qrow .qt{min-width:0}.qrow .qt .muted{display:block;font-size:12.5px}
+.qrow .qa{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.feed.cancelled{opacity:.8}
 @media (pointer:coarse){.chip,.btn.small,.mm{min-height:44px}.icon-btn{width:44px;height:44px}.btn.small{padding-block:0}}
 </style>
 </head>
@@ -575,7 +632,7 @@ input[type=text],input[type=date],input[type=time],select,textarea{border-radius
     <section class="card">
       <header class="card-h"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2.5l2 11h10l2-8H7"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></svg><h2>Liste de courses</h2><span class="muted" id="shopCount"></span></header>
       <form id="shopForm" class="shop-add" novalidate>
-        <input type="text" name="article" maxlength="120" autocomplete="off" enterkeyhint="done" placeholder="Ajouter : lait, pain, pommes…" aria-label="Ajouter un article">
+        <input type="text" name="article" maxlength="120" autocomplete="off" enterkeyhint="done" placeholder="Ajouter : lait, 2 gousses d’ail, 500 g de farine…" aria-label="Ajouter un article">
         <button type="submit" class="btn primary">Ajouter</button>
       </form>
       <div id="shopSug"></div>
@@ -629,8 +686,51 @@ const PREF_KEY = 'famille.prefs.v1';
 let ui = {view:'home', meSet:false, hiddenCols:{}, hideDone:true, status:'all', calMode:'month', me:'a', fx:{anim:true, sound:false}, celebrated:{}, missionShift:{}};
 try { const raw = localStorage.getItem(PREF_KEY); if (raw) ui = Object.assign(ui, JSON.parse(raw)); } catch(e) {}
 ui.fx = Object.assign({anim:true, sound:true}, ui.fx || {}); if (!ui.fx.chosen) ui.fx.sound = true;  // sons rigolos par défaut, tant que la personne n'a pas fait son choix dans les Réglages ui.celebrated = ui.celebrated || {}; ui.missionShift = ui.missionShift || {};
+/* PALETTE:BEGIN */
+/* Trois palettes colorées (en plus de l'apparence d'origine « violet »), chacune en jour et en nuit. Une seule source : ce tableau fabrique
+   le CSS (voir paletteCss) et les vignettes du sélecteur. tests/themes.unit.js extrait ce bloc et vérifie le contraste AA de chaque couple de couleurs. */
+const PALETTES = {
+  soleil: {name: 'Soleil Corail', hint: 'Chaud et joyeux',
+    light: {bg: '#fff7f1', surface: '#ffffff', ink: '#3a2220', muted: '#74524b', line: '#f0d9cd', primary: '#c23b22', onPrimary: '#ffffff', tint: '#ffe9df', g1: '#c23b22', g2: '#b4530a', glow1: '224,92,60', glow2: '242,163,27', late: '#a8350f'},
+    dark: {bg: '#1e1311', surface: '#2a1a17', ink: '#fff0ea', muted: '#d9b7ad', line: '#46302b', primary: '#ff9d80', onPrimary: '#2a0e06', tint: '#3b2420', g1: '#a8301a', g2: '#8e4207', glow1: '255,157,128', glow2: '242,163,27', late: '#ff9a78'}},
+  foret: {name: 'Forêt Menthe', hint: 'Frais et apaisant',
+    light: {bg: '#f0f9f4', surface: '#ffffff', ink: '#152f28', muted: '#436559', line: '#d3eadd', primary: '#13705a', onPrimary: '#ffffff', tint: '#dff3e8', g1: '#13705a', g2: '#1f6f86', glow1: '19,112,90', glow2: '127,184,42', late: '#a8350f'},
+    dark: {bg: '#0e1916', surface: '#15251f', ink: '#e6f6ee', muted: '#a3c8b9', line: '#263c33', primary: '#62d9aa', onPrimary: '#05201a', tint: '#1c3a2f', g1: '#12634f', g2: '#1a5f74', glow1: '98,217,170', glow2: '127,184,42', late: '#ff9a78'}},
+  ocean: {name: 'Océan Bonbon', hint: 'Bleu profond, rose bonbon',
+    light: {bg: '#f0f6ff', surface: '#ffffff', ink: '#13274a', muted: '#4a6088', line: '#d6e4f6', primary: '#1c5fcf', onPrimary: '#ffffff', tint: '#e0ecff', g1: '#1c5fcf', g2: '#b32a86', glow1: '28,95,207', glow2: '224,112,154', late: '#a8350f'},
+    dark: {bg: '#0c1525', surface: '#13213a', ink: '#e8f0ff', muted: '#a9bddc', line: '#243758', primary: '#7db8ff', onPrimary: '#04152e', tint: '#1b2f50', g1: '#1b50b0', g2: '#9a2a78', glow1: '125,184,255', glow2: '224,112,154', late: '#ff9a78'}}
+};
+const PALETTE_KEYS = ['violet'].concat(Object.keys(PALETTES));
+const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+function lumin(h){ const c = hexRgb(h).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+function contrastOf(a, b){ const x = lumin(a), y = lumin(b), hi = Math.max(x, y), lo = Math.min(x, y); return (hi + 0.05) / (lo + 0.05); }
+function paletteVars(t){
+  const rgb = hexRgb(t.primary).join(',');
+  return '--bg:' + t.bg + ';--surface:' + t.surface + ';--ink:' + t.ink + ';--muted:' + t.muted + ';--line:' + t.line + ';--brand:' + t.primary + ';--primary:' + t.primary + ';--on-primary:' + t.onPrimary + ';--tint:' + t.tint +
+    ';--grad:linear-gradient(135deg,' + t.g1 + ' 0%,' + t.g2 + ' 100%);--brand-rgb:' + rgb + ';--glow1:' + t.glow1 + ';--glow2:' + t.glow2 + ';--late:' + t.late;
+}
+// CSS des trois palettes : jour, nuit choisie, et nuit automatique (réglage du téléphone) quand le jour n'est pas forcé
+function paletteCss(){
+  return Object.keys(PALETTES).map(k => {
+    const p = PALETTES[k], sel = ':root[data-palette="' + k + '"]';
+    return sel + '{' + paletteVars(p.light) + '}' +
+      '@media (prefers-color-scheme: dark){:root:not([data-theme="light"])[data-palette="' + k + '"]{' + paletteVars(p.dark) + '}}' +
+      sel + '[data-theme="dark"]{' + paletteVars(p.dark) + '}';
+  }).join('\n');
+}
+/* PALETTE:END */
+
 // thème de l'appareil : automatique (réglage du téléphone), clair ou sombre
-function applyTheme(){ try { const t = ui.theme === 'light' || ui.theme === 'dark' ? ui.theme : ''; if (t) document.documentElement.setAttribute('data-theme', t); else document.documentElement.removeAttribute('data-theme'); } catch(e) {} }
+function applyTheme(){
+  try {
+    const t = ui.theme === 'light' || ui.theme === 'dark' ? ui.theme : '', k = PALETTES[ui.palette] ? ui.palette : '', de = document.documentElement;
+    if (t) de.setAttribute('data-theme', t); else de.removeAttribute('data-theme');
+    if (k) de.setAttribute('data-palette', k); else de.removeAttribute('data-palette');
+    const mc = document.querySelector('meta[name="theme-color"]');
+    if (mc) { const dark = t === 'dark' || (t !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); mc.setAttribute('content', k ? PALETTES[k][dark ? 'dark' : 'light'].primary : '#6c4cf1'); }
+  } catch(e) {}
+}
+(() => { const st = document.createElement('style'); st.id = 'paletteCss'; st.textContent = paletteCss(); document.head.appendChild(st); })();
 applyTheme();
 function savePrefs(){ try { localStorage.setItem(PREF_KEY, JSON.stringify(ui)); } catch(e) {} }
 
@@ -644,17 +744,23 @@ const COLORS = {a:'var(--c-a)', b:'var(--c-b)', c:'var(--c-c)', all:'var(--c-all
 const STATUS = {todo:'À faire', doing:'En cours', done:'Fait'};
 const NEXT = {todo:'doing', doing:'done', done:'todo'};
 // 'ideas' : section retirée de l'interface, mais la collection est conservée (rien n'est effacé)
-const COLS = ['tasks','ideas','events','points','weeks','pacts','jokers','spins','missions','courses','repas'];
+const COLS = ['tasks','ideas','events','points','weeks','pacts','jokers','spins','missions','courses','repas','commandes','photos'];
 /* page publiée sur claude.ai : seule version où les données sont communes à toute la famille */
 const SHARED_URL = 'https://claude.ai/artifact/XyDceVrGTqUB2qQG4faGsM';
 
+const VAL_HOURS = [1, 6, 12, 24, 48, 72];
+function mergeValidation(v){
+  v = v && typeof v === 'object' ? v : {};
+  const parents = (Array.isArray(v.parents) ? v.parents : []).map(String).filter(x => /^(a|b|c|m[a-z0-9]{2,16})$/.test(x)).slice(0, 8);
+  return {on: v.on === true, parents: parents.length ? parents : ['a', 'b'], hours: VAL_HOURS.indexOf(Number(v.hours)) >= 0 ? Number(v.hours) : 24};
+}
 function mergeSettings(d){
   const n = (d && d.names) || {};
   // membres supplémentaires (facultatif : les anciens réglages n'en ont pas)
   const members = (d && Array.isArray(d.members) ? d.members : []).filter(m => m && /^m[a-z0-9]{2,16}$/.test(String(m.id))).slice(0, MAX_EXTRA).map((m, i) => ({
     id: String(m.id),
     name: String(m.name || '').trim().slice(0, 24) || (i === 0 ? 'Enfant 2' : 'Membre ' + (i + 1)),
-    avatar: /^(fox|cat|owl|bear|rabbit|panda)$/.test(m.avatar) ? m.avatar : DEFAULT_EXTRA_AVATARS[i % DEFAULT_EXTRA_AVATARS.length],
+    avatar: /^([a-z][a-z0-9]{1,11})$/.test(String(m.avatar)) ? String(m.avatar) : DEFAULT_EXTRA_AVATARS[i % DEFAULT_EXTRA_AVATARS.length],
     on: m.on !== false
   }));
   const s = {
@@ -663,13 +769,21 @@ function mergeSettings(d){
     goal: d && Number(d.goal) > 0 ? Number(d.goal) : 20,
     collReward: (d && d.collReward) || 'Soirée pizza',
     avatars: {a: (d && d.avatars && d.avatars.a) || 'fox', b: (d && d.avatars && d.avatars.b) || 'owl', c: (d && d.avatars && d.avatars.c) || 'rabbit'},
-    members: members
+    members: members,
+    validation: mergeValidation(d && d.validation),
+    avcol: (() => { const o = {}, v = (d && d.avcol && typeof d.avcol === 'object') ? d.avcol : {}; Object.keys(v).slice(0, 8).forEach(k => { const n = Number(v[k]); if (/^(a|b|c|m[a-z0-9]{2,16})$/.test(k) && Number.isInteger(n) && n >= 0 && n < 10) o[k] = n; }); return o; })(),
+    avAnim: !(d && d.avAnim === false),
+    favs: (d && Array.isArray(d.favs) ? d.favs : []).filter(f => f && typeof f.name === 'string' && f.name.trim()).slice(0, 20).map(f => {
+      const o = {name: String(f.name).trim().slice(0, 80), items: (Array.isArray(f.items) ? f.items : []).map(x => String(x).slice(0, 60)).slice(0, 20)};
+      if (typeof f.recipe === 'string' && f.recipe) o.recipe = f.recipe.slice(0, 40);
+      return o;
+    })
   };
   members.forEach(m => { s.names[m.id] = m.name; s.avatars[m.id] = m.avatar; });
   return s;
 }
 const state = {
-  tasks:[], ideas:[], events:[], points:[], weeks:[], pacts:[], jokers:[], spins:[], missions:[], courses:[], repas:[],
+  tasks:[], ideas:[], events:[], points:[], weeks:[], pacts:[], jokers:[], spins:[], missions:[], courses:[], repas:[], commandes:[], photos:[],
   settings: mergeSettings(null), loaded:{}, codes: null,
   mode:'connecting', canWrite:true
 };
@@ -732,12 +846,14 @@ function firebaseBase(){
 }
 // Une écriture faite hors connexion reste en attente dans le téléphone (elle s'affiche tout de suite) et part au retour du réseau :
 // on n'attend pas la confirmation du serveur plus de 4 secondes. Un refus qui arrive après ce délai est signalé par un message.
-function ack(p){
+// quiet (points) : la base refuse un doublon ou un retour en arrière (validation faite ailleurs en même temps) : ce n'est pas une erreur.
+function ack(p, quiet){
   return new Promise((resolve, reject) => {
     let late = false;
     const t = setTimeout(() => { late = true; resolve(); }, 4000);
     p.then(v => { clearTimeout(t); resolve(v); }, e => {
       clearTimeout(t);
+      if (quiet && e && e.code === 'permission-denied') { console.warn('Point déjà traité ailleurs', e.code); resolve(); return; }
       if (late) { console.error(e); toast('Une modification n’a pas pu être enregistrée sur le serveur.'); } else reject(e);
     });
   });
@@ -746,16 +862,16 @@ function ack(p){
 async function firebaseDb(code){
   const {fsM, fs} = await firebaseBase();
   const snapDoc = s => ({id: s.id, exists: s.exists(), data: () => s.data()});
-  const docApi = ref => ({
+  const docApi = (ref, quiet) => ({
     get: async () => snapDoc(await fsM.getDoc(ref)),
-    set: d => ack(fsM.setDoc(ref, d)),
-    update: d => ack(fsM.updateDoc(ref, d)),
+    set: d => ack(fsM.setDoc(ref, d), quiet),
+    update: d => ack(fsM.updateDoc(ref, d), quiet),
     delete: () => ack(fsM.deleteDoc(ref)),
     onSnapshot: (next, err) => fsM.onSnapshot(ref, s => next(snapDoc(s)), err)
   });
   return {
     collection: c => ({
-      doc: id => docApi(fsM.doc(fs, 'foyers', code, c, id)),
+      doc: id => docApi(fsM.doc(fs, 'foyers', code, c, id), c === 'points'),
       onSnapshot: (next, err) => fsM.onSnapshot(fsM.collection(fs, 'foyers', code, c), s => next({docs: s.docs.map(snapDoc)}), err)
     }),
     doc: path => docApi(fsM.doc(fs, 'foyers', code, ...path.split('/')))
@@ -876,7 +992,7 @@ function foyerDeleteSheet(){
       if (val(f, 'confirm').toUpperCase() !== 'SUPPRIMER') { msg.textContent = 'Écris SUPPRIMER pour confirmer.'; return 'keep'; }
       msg.textContent = 'Suppression en cours…';
       try { await foyerDeleteCall(getFamilyCode(), usesCodes() && ui.lock ? ui.lock.c : ''); }
-      catch(e) { console.error(e); msg.textContent = (e && e.code === 'functions/permission-denied') ? 'Seul l’organisateur du foyer peut le supprimer.' : 'Suppression impossible : ' + ((e && e.message) || 'erreur') + '. Réessaie, ou écris-nous (voir « Supprimer mes données »).'; return 'keep'; }
+      catch(e) { console.error(e); msg.textContent = (e && e.code === 'functions/permission-denied') ? 'Seul l’organisateur du foyer peut le supprimer.' : ((e && (e.code === 'functions/not-found' || e.code === 'functions/unavailable')) ? 'Le service de suppression n’est pas disponible pour le moment' : 'Suppression impossible : ' + ((e && e.message) || 'erreur')) + '. Réessaie, ou écris-nous (voir « Supprimer mes données »).'; return 'keep'; }
       // le foyer n'existe plus : cet appareil l'oublie
       try { localStorage.removeItem(NOTIF_KEY); } catch(e) {}
       delete ui.lock; ui.meSet = false; savePrefs(); setFamilyCode('');
@@ -970,6 +1086,8 @@ const push = {
     try { id = localStorage.getItem(DEVICE_KEY) || ''; if (!id) { id = 'd' + uid(); localStorage.setItem(DEVICE_KEY, id); } } catch(e) {}
     return id || 'd' + uid();
   },
+  // un document par connexion : identifiant = identifiant de connexion Firebase (les règles n'autorisent que celui-là). Repli : ancien identifiant d'appareil.
+  async devId(){ try { const {uid} = await firebaseBase(); if (uid) return uid; } catch(e) {} return this.deviceId(); },
   async messaging(){
     const {app} = await firebaseBase();
     const m = await import(FB_SDK + 'firebase-messaging.js');
@@ -994,7 +1112,10 @@ const push = {
   async save(token){
     const {fsM, fs} = await firebaseBase();
     const mute = notifMuted();
-    await fsM.setDoc(fsM.doc(fs, 'foyers', getFamilyCode(), 'devices', this.deviceId()), Object.assign({token, who: meOf(), updatedAt: Date.now()}, mute.length ? {mute} : {}));
+    const id = await this.devId();
+    await fsM.setDoc(fsM.doc(fs, 'foyers', getFamilyCode(), 'devices', id), Object.assign({token, who: meOf(), updatedAt: Date.now()}, mute.length ? {mute} : {}));
+    // migration : l'ancien document de cet appareil (identifiant au hasard) est effacé, pour ne pas être prévenu deux fois
+    try { const old = localStorage.getItem(DEVICE_KEY); if (old && old !== id) { await fsM.deleteDoc(fsM.doc(fs, 'foyers', getFamilyCode(), 'devices', old)); localStorage.removeItem(DEVICE_KEY); } } catch(e) {}
   },
   async enable(){
     if (!this.supported()) return false;
@@ -1017,7 +1138,7 @@ const push = {
     try { localStorage.removeItem(NOTIF_KEY); } catch(e) {}
     try {
       const {fsM, fs} = await firebaseBase();
-      await fsM.deleteDoc(fsM.doc(fs, 'foyers', getFamilyCode(), 'devices', this.deviceId()));
+      await fsM.deleteDoc(fsM.doc(fs, 'foyers', getFamilyCode(), 'devices', await this.devId()));
       const {m, messaging} = await this.messaging(); await m.deleteToken(messaging);
     } catch(e) { console.error(e); }
   },
@@ -1026,12 +1147,12 @@ const push = {
   // types coupés sur cet appareil : le serveur n'envoie plus ce type de message à ce téléphone
   async setMute(){
     if (!this.on()) return;
-    try { const {fsM, fs} = await firebaseBase(); await fsM.updateDoc(fsM.doc(fs, 'foyers', getFamilyCode(), 'devices', this.deviceId()), {mute: notifMuted(), updatedAt: Date.now()}); }
+    try { const {fsM, fs} = await firebaseBase(); await fsM.updateDoc(fsM.doc(fs, 'foyers', getFamilyCode(), 'devices', await this.devId()), {mute: notifMuted(), updatedAt: Date.now()}); }
     catch(e) { console.error(e); toast('Réglage non enregistré. Réessaie.'); }
   },
   async setWho(){
     if (!this.on()) return;
-    try { const {fsM, fs} = await firebaseBase(); await fsM.updateDoc(fsM.doc(fs, 'foyers', getFamilyCode(), 'devices', this.deviceId()), {who: meOf(), updatedAt: Date.now()}); }
+    try { const {fsM, fs} = await firebaseBase(); await fsM.updateDoc(fsM.doc(fs, 'foyers', getFamilyCode(), 'devices', await this.devId()), {who: meOf(), updatedAt: Date.now()}); }
     catch(e) { console.error(e); }
   }
 };
@@ -1106,7 +1227,7 @@ const store = {
         state[c] = snap.docs.map(d => Object.assign({id: d.id}, d.data()));
         state.loaded[c] = true;
         renderAll();
-      }, onDbError);
+      }, (c === 'commandes' || c === 'photos') ? (err => console.warn('commandes', err && err.code)) : onDbError);  // suivi de commande : facultatif, des règles pas encore à jour ne bloquent pas le reste
     });
     db.doc('settings/family').onSnapshot(snap => {
       applySettings(snap.exists ? snap.data() : null);
@@ -1121,7 +1242,7 @@ const store = {
   },
   // nouveau foyer : toujours vierge (prénoms de départ, aucune tâche). Ce qui reste dans le stockage local de l'appareil n'y est pas recopié, et rien n'est effacé.
   async seedNewFamily(){
-    await this.db.doc('settings/family').set(mergeSettings(null));
+    await this.db.doc('settings/family').set(Object.assign(mergeSettings(null), {validation: {on: true, parents: ['a', 'b'], hours: 24}}));
     // le créateur est l'organisateur (profil « a ») : un code personnel par profil de départ, cet appareil est relié au profil « a »
     const codes = {};
     ['a', 'b', 'c'].forEach(id => { codes[id] = newPersonalCode(Object.keys(codes).map(k => codes[k])); });
@@ -1226,7 +1347,7 @@ function withOwners(o, list){
 }
 const sameSet = (a, b) => a.length === b.length && a.every(x => b.indexOf(x) >= 0);
 // chaque personne ne reçoit les points d'une tâche qu'une seule fois
-const hasPoints = (taskId, who) => state.points.some(p => p.taskId === taskId && p.who === who);
+const hasPoints = (taskId, who) => keptPoints().some(p => p.taskId === taskId && p.who === who);
 function checks(name, options, selected){
   return '<div class="seg">' + options.map(o =>
     '<label class="opt"><input type="checkbox" name="' + name + '" value="' + esc(o[0]) + '"' + (selected.indexOf(o[0]) >= 0 ? ' checked' : '') + '>' +
@@ -1263,7 +1384,8 @@ function taskSheet(t, preOwner){
     (push.configured() ? '<div class="fld"><span class="lab">Rappel (facultatif)</span><div class="row" style="flex-wrap:wrap"><input type="date" name="remindDate" aria-label="Jour du rappel" value="' + esc(rp.d) + '" style="flex:1 1 9em;width:auto;min-width:0"><input type="time" name="remindTime" aria-label="Heure du rappel" value="' + esc(rp.t) + '" style="flex:0 1 8.5em;width:auto;min-width:0"><button type="button" class="link" data-action="clearRemind">Effacer</button></div>' +
       '<p class="help" style="margin:6px 0 0">Une notification est envoyée à l’heure choisie à la personne responsable, ou à toute la famille si personne n’est désigné.' + (push.on() ? '' : ' Active les notifications dans les Paramètres pour la recevoir sur ce téléphone.') + '</p></div>' : '') +
     '<div class="sheet-actions"><button type="submit" class="btn primary">Enregistrer</button>' +
-    (isNew ? '' : '<button type="button" class="btn danger" data-action="sheetDelete">Supprimer</button>') + '</div>';
+    (isNew ? '' : '<button type="button" class="btn danger" data-action="sheetDelete">Supprimer</button>') + '</div>' +
+    (!isNew && keptPoints().some(p => p.taskId === t.id) ? '<p class="help" style="margin-top:8px">Si tu supprimes cette tâche, ses points sont annulés (tu pourras revenir en arrière juste après).</p>' : '');
   openSheet(isNew ? 'Nouvelle tâche' : 'Modifier la tâche', body, async f => {
     const title = val(f, 'title');
     if (!title) { f.elements.title.focus(); return false; }
@@ -1291,7 +1413,21 @@ function taskSheet(t, preOwner){
       closeSheet(); finishTask(Object.assign({id: t.id}, doc)); return 'keep';
     }
     return run(() => store.set('tasks', t.id, withRemind(withOwners(Object.assign(strip(t), fields, {status}), owners), remindAt)));
-  }, isNew ? {} : {onDelete: () => deleteWithUndo('tasks', t, 'Tâche supprimée')});
+  }, isNew ? {} : {onDelete: () => deleteTask(t)});
+}
+// Supprimer une tâche déjà validée annule ses points (total, tickets et badges suivent) : l'historique garde une trace, rien n'est effacé.
+function deleteTask(t){
+  const mine = state.points.filter(p => p.taskId === t.id && !isCancelled(p)), copy = Object.assign({}, t);
+  const n = mine.reduce((s, p) => s + (Number(p.pts) || 0), 0);
+  run(async () => {
+    const at = Date.now();
+    await Promise.all(mine.map(p => store.update('points', p.id, {status: 'cancelled', cancelledAt: at, cancelledBy: meOf(), cancelReason: 'deleted', wasStatus: p.status === 'pending' ? 'pending' : 'confirmed'})).concat([store.remove('tasks', t.id)]));
+    toast(mine.length ? 'Tâche supprimée. Ses ' + n + ' point' + (n > 1 ? 's sont annulés' : ' est annulé') + '.' : 'Tâche supprimée', async () => {
+      await run(async () => {
+        await Promise.all([store.set('tasks', copy.id, strip(copy))].concat(mine.map(p => store.update('points', p.id, {status: p.status === 'pending' ? 'pending' : 'confirmed', restoredAt: Date.now()}))));
+      });
+    });
+  });
 }
 function deleteWithUndo(col, obj, msg){
   const copy = Object.assign({}, obj);
@@ -1342,9 +1478,11 @@ function statusRing(s){
 function taskCard(t, assign){
   const s = STATUS[t.status] ? t.status : 'todo', tier = tierOf(t), T = TIER[tier], pv = ptsOf(t);
   const late = t.due && t.due < todayStr() && s !== 'done';
-  const got = s === 'done' && state.points.some(p => p.taskId === t.id);
+  const got = s === 'done' && keptPoints().some(p => p.taskId === t.id);
+  const waits = s === 'done' && waitingPoints().some(p => p.taskId === t.id);
   const pills = '<span class="pill tier">' + T.label + '</span>' +
-    '<span class="pill pts">' + IC.star(12) + (got ? '+' : '') + pv + ' pt' + (pv > 1 ? 's' : '') + '</span>' +
+    '<span class="pill pts">' + IC.star(12) + (got && !waits ? '+' : '') + pv + ' pt' + (pv > 1 ? 's' : '') + '</span>' +
+    (waits ? '<span class="pill pend">En attente de confirmation</span>' : '') +
     (t.due ? '<span class="pill' + (late ? ' late' : '') + '">' + ico('cal', 12) + esc(relDate(t.due)) + '</span>' : '') +
     (ownersOf(t).length > 1 ? '<span class="pill" title="Participants">' + ico('users', 12) + esc(ownersOf(t).map(pname).join(', ')) + '</span>' : '') +
     (Number(t.remindAt) > 0 && s !== 'done' ? '<span class="pill" title="Rappel">' + ico('bell', 12) + esc(remindLabel(t.remindAt)) + '</span>' : '') +
@@ -1401,39 +1539,137 @@ function renderTasks(){
   }).join('');
 }
 
+/* RECUR:BEGIN (bloc identique dans index.html : testé par notify.test.js) */
+// Événement qui se répète : `date` = première occurrence, `rec` = {freq: 'weekly' | 'biweekly' | 'monthly', until: 'AAAA-MM-JJ' (facultatif)},
+// `skip` = dates supprimées, `over` = exceptions {<date d'origine>: {title, time, who, place, note, takes, brings, date (déplacée)}}.
+const REC_FREQ = ['weekly', 'biweekly', 'monthly'];
+const REC_FIELDS = ['title', 'time', 'who', 'place', 'note', 'takes', 'brings'];
+const ymdParse = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? [+m[1], +m[2], +m[3]] : null; };
+const ymdDay = s => { const p = ymdParse(s); return p ? Math.round(Date.UTC(p[0], p[1] - 1, p[2]) / 864e5) : NaN; };
+const ymdPlus = (s, n) => { const d = new Date((ymdDay(s) + n) * 864e5); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0'); };
+const monthLen = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+function recOccursOn(ev, date){
+  if (!ev || !ymdParse(ev.date) || !ymdParse(date)) return false;
+  const rec = ev.rec;
+  if (!rec || REC_FREQ.indexOf(rec.freq) < 0) return ev.date === date;
+  if (date < ev.date || (ymdParse(rec.until) && date > rec.until)) return false;
+  const diff = ymdDay(date) - ymdDay(ev.date);
+  if (rec.freq === 'weekly') return diff % 7 === 0;
+  if (rec.freq === 'biweekly') return diff % 14 === 0;
+  const a = ymdParse(ev.date), b = ymdParse(date);   // chaque mois : même jour, ou le dernier jour du mois s'il est plus court
+  return b[2] === Math.min(a[2], monthLen(b[0], b[1]));
+}
+// l'événement tel qu'il a lieu ce jour-là (exceptions appliquées), ou null : pas d'occurrence, supprimée, ou déplacée ailleurs
+function occurrenceOf(ev, date){
+  if (!ev) return null;
+  const over = ev.over || {}, skip = Array.isArray(ev.skip) ? ev.skip : [];
+  const make = (orig, o) => { const r = Object.assign({}, ev, {date: o && ymdParse(o.date) ? o.date : orig, occ: orig}); REC_FIELDS.forEach(k => { if (o && typeof o[k] === 'string') r[k] = o[k]; }); return r; };
+  if (!ev.rec) return ev.date === date ? make(ev.date, null) : null;
+  if (recOccursOn(ev, date) && skip.indexOf(date) < 0 && !(over[date] && ymdParse(over[date].date) && over[date].date !== date)) return make(date, over[date]);
+  const moved = Object.keys(over).filter(k => over[k] && over[k].date === date && k !== date && skip.indexOf(k) < 0 && recOccursOn(ev, k))[0];
+  return moved ? make(moved, over[moved]) : null;
+}
+/* RECUR:END */
+
 /* ---------- calendrier ---------- */
+// Occurrences entre deux dates (comprises) : événements simples + séries développées (exceptions appliquées). Chaque élément porte `occ`, sa date d'origine.
+function occList(from, to){
+  const out = [];
+  state.events.forEach(ev => {
+    if (!ev.rec) { if (ev.date >= from && ev.date <= to) out.push(Object.assign({}, ev, {occ: ev.date})); return; }
+    for (let d = from; d <= to; d = ymdPlus(d, 1)) { const o = occurrenceOf(ev, d); if (o) out.push(o); }
+  });
+  return out.sort(evSort);
+}
+const upcomingEvents = n => occList(todayStr(), ymdPlus(todayStr(), 180)).slice(0, n || 999);
+const REC_LABELS = {weekly: 'Chaque semaine', biweekly: 'Toutes les deux semaines', monthly: 'Chaque mois'};
 function evSort(a, b){
   if (a.date !== b.date) return a.date < b.date ? -1 : 1;
   return (a.time || '').localeCompare(b.time || '');
 }
-const evOn = d => state.events.filter(e => e.date === d).sort(evSort);
+const evOn = d => occList(d, d);
 function evRow(e, withDate){
   const who = COLORS[e.who] ? e.who : 'all';
-  return '<li><button type="button" class="ev" data-action="editEvent" data-id="' + esc(e.id) + '" style="--pc:' + COLORS[who] + '"><span class="bar"></span><span class="ev-main"><span class="ev-title">' + esc(e.title) + '</span>' +
-    '<span class="meta">' + (withDate ? '<span>' + esc(relDate(e.date)) + '</span>' : '') + (e.time ? '<span>' + esc(e.time) + '</span>' : '') + '<span>' + esc(pname(who)) + '</span></span></span></button></li>';
+  return '<li><button type="button" class="ev" data-action="editEvent" data-id="' + esc(e.id) + '" data-occ="' + esc(e.occ || e.date) + '" style="--pc:' + COLORS[who] + '"><span class="bar"></span><span class="ev-main"><span class="ev-title">' + esc(e.title) + '</span>' +
+    '<span class="meta">' + (withDate ? '<span>' + esc(relDate(e.date)) + '</span>' : '') + (e.time ? '<span>' + esc(e.time) + '</span>' : '') + '<span>' + esc(pname(who)) + '</span>' +
+    (e.rec && REC_LABELS[e.rec.freq] ? '<span>↻ ' + esc(REC_LABELS[e.rec.freq]) + '</span>' : '') + (e.place ? '<span>' + esc(e.place) + '</span>' : '') +
+    (e.takes ? '<span>' + esc(pname(e.takes)) + ' emmène</span>' : '') + (e.brings ? '<span>' + esc(pname(e.brings)) + ' ramène</span>' : '') + '</span>' +
+    (e.note ? '<span class="ev-note">' + esc(e.note) + '</span>' : '') + '</span></button></li>';
 }
-function eventSheet(e, date){
-  const isNew = !e;
+// occ : date d'origine de l'occurrence modifiée (« cette occurrence seulement ») ; sinon on modifie l'événement ou toute la série
+function eventSheet(e, date, occ){
+  const isNew = !e, one = !!occ && !!e;
+  const base = e;
+  if (one) e = Object.assign({}, e, occurrenceOf(e, occ) || {}, {date: (occurrenceOf(e, occ) || {}).date || occ});
   e = e || {title:'', date: date || todayStr(), time:'', who:'all'};
   const who = activePeople().map(p => [p, pname(p), COLORS[p]]).concat([['all', 'Toute la famille', COLORS.all]]);
+  const people = [['', 'Personne']].concat(activePeople().map(p => [p, pname(p)]));
+  const sel = (name, cur) => '<select name="' + name + '">' + people.map(o => '<option value="' + esc(o[0]) + '"' + (o[0] === (cur || '') ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select>';
+  const rec = (!one && e.rec && REC_LABELS[e.rec.freq]) ? e.rec : null;
   const body =
+    (one ? '<p class="help">Cette occurrence seulement : le reste de la série ne change pas.</p>' : '') +
     '<label class="fld"><span>Titre</span><input type="text" name="title" maxlength="140" autocomplete="off" value="' + esc(e.title) + '" placeholder="Ex. Dentiste"></label>' +
-    '<div class="row fld"><label style="flex:1"><span class="lab" style="display:block;font-size:13px;color:var(--muted);margin-bottom:5px">Date</span><input type="date" name="date" value="' + esc(e.date) + '"></label>' +
+    '<div class="row fld"><label style="flex:1"><span class="lab" style="display:block;font-size:13px;color:var(--muted);margin-bottom:5px">' + (one ? 'Date (changer pour déplacer)' : rec ? 'Première date' : 'Date') + '</span><input type="date" name="date" value="' + esc(e.date) + '"></label>' +
     '<label style="flex:1"><span class="lab" style="display:block;font-size:13px;color:var(--muted);margin-bottom:5px">Heure (facultatif)</span><input type="time" name="time" value="' + esc(e.time) + '"></label></div>' +
     '<div class="fld"><span class="lab">Pour</span>' + radios('who', who, COLORS[e.who] ? e.who : 'all') + '</div>' +
-    (push.configured() ? '<p class="help">Une notification est envoyée la veille à 18 h à la personne concernée (à toute la famille si l’événement est pour tous).' + (push.on() ? '' : ' Active les notifications dans les Paramètres pour la recevoir sur ce téléphone.') + '</p>' : '') +
+    (one ? '' : '<div class="fld"><span class="lab">Répéter</span>' + radios('rep', [['', 'Jamais'], ['weekly', 'Chaque semaine'], ['biweekly', 'Toutes les 2 semaines'], ['monthly', 'Chaque mois']], rec ? rec.freq : '') +
+      '<label class="fld" style="margin-top:8px"><span>Jusqu’au (facultatif)</span><input type="date" name="until" value="' + esc(rec && rec.until || '') + '"></label></div>') +
+    '<label class="fld"><span>Lieu (facultatif)</span><input type="text" name="place" maxlength="80" autocomplete="off" value="' + esc(e.place || '') + '" placeholder="Ex. Stade municipal"></label>' +
+    '<label class="fld"><span>Note pratique (facultatif)</span><input type="text" name="note" maxlength="200" autocomplete="off" value="' + esc(e.note || '') + '" placeholder="Ex. Prendre la gourde"></label>' +
+    '<div class="row fld"><label style="flex:1"><span class="lab" style="display:block;font-size:13px;color:var(--muted);margin-bottom:5px">Qui emmène</span>' + sel('takes', e.takes) + '</label>' +
+    '<label style="flex:1"><span class="lab" style="display:block;font-size:13px;color:var(--muted);margin-bottom:5px">Qui ramène</span>' + sel('brings', e.brings) + '</label></div>' +
+    (push.configured() ? '<p class="help">Une notification est envoyée la veille à 18 h à la personne concernée (à toute la famille si l’événement est pour tous)' + (rec || one ? ', pour chaque occurrence' : '') + '.' + (push.on() ? '' : ' Active les notifications dans les Paramètres pour la recevoir sur ce téléphone.') + '</p>' : '') +
     '<div class="sheet-actions"><button type="submit" class="btn primary">Enregistrer</button>' +
     (isNew ? '' : '<button type="button" class="btn danger" data-action="sheetDelete">Supprimer</button>') + '</div>';
-  openSheet(isNew ? 'Nouvel événement' : 'Modifier l’événement', body, async f => {
+  openSheet(isNew ? 'Nouvel événement' : one ? 'Modifier cette occurrence' : 'Modifier l’événement', body, async f => {
     const title = val(f, 'title');
     if (!title) { f.elements.title.focus(); return false; }
     const d = val(f, 'date');
     if (!validDate(d)) { f.elements.date.focus(); return false; }
-    const data = {title, date: d, time: val(f, 'time'), who: radio(f, 'who') || 'all'};
+    const fields = {title, time: val(f, 'time'), who: radio(f, 'who') || 'all', place: val(f, 'place'), note: val(f, 'note'), takes: f.elements.takes.value, brings: f.elements.brings.value};
+    if (one) {
+      const over = Object.assign({}, base.over || {}), o = Object.assign({}, fields);
+      if (d !== occ) o.date = d;
+      over[occ] = o;
+      cal.sel = d;
+      return run(() => store.set('events', base.id, Object.assign(strip(base), {over})));
+    }
+    const data = Object.assign(isNew ? {} : strip(e), {title, date: d}, fields);
+    ['place', 'note', 'takes', 'brings'].forEach(k => { if (!data[k]) delete data[k]; });
+    const freq = radio(f, 'rep'), until = val(f, 'until');
+    if (REC_FREQ.indexOf(freq) >= 0) { data.rec = {freq}; if (validDate(until) && until >= d) data.rec.until = until; data.recurring = true; }
+    else { delete data.rec; delete data.recurring; delete data.skip; delete data.over; }
     if (isNew) data.by = meOf();
     cal.sel = d;
     return run(() => store.set('events', isNew ? uid() : e.id, data));
-  }, isNew ? {} : {onDelete: () => deleteWithUndo('events', e, 'Événement supprimé')});
+  }, isNew ? {} : {onDelete: () => e.rec || base.rec ? deleteScopeSheet(base, occ || e.date) : deleteWithUndo('events', e, 'Événement supprimé')});
+}
+// série : que modifier ?
+function scopeSheet(e, occ){
+  openSheet('Cet événement se répète',
+    '<p class="help">« ' + esc(e.title) + ' » · ' + esc(REC_LABELS[e.rec.freq] || '') + '. Que veux-tu modifier ?</p>' +
+    '<div class="late-opts"><button type="button" class="btn primary" data-action="scope" data-s="one" data-id="' + esc(e.id) + '" data-occ="' + esc(occ) + '">Cette occurrence seulement (' + esc(fmtShort.format(parseYmd(occ))) + ')</button>' +
+    '<button type="button" class="btn" data-action="scope" data-s="series" data-id="' + esc(e.id) + '" data-occ="' + esc(occ) + '">Toute la série</button>' +
+    '<button type="button" class="btn quiet" data-action="closeSheet">Annuler</button></div>', async () => false);
+}
+function deleteScopeSheet(e, occ){
+  openSheet('Supprimer dans la série',
+    '<p class="help">« ' + esc(e.title) + ' » · ' + esc(fmtShort.format(parseYmd(occ))) + '. Que veux-tu supprimer ?</p>' +
+    '<div class="late-opts"><button type="button" class="btn" data-action="delScope" data-s="one" data-id="' + esc(e.id) + '" data-occ="' + esc(occ) + '">Cette occurrence seulement</button>' +
+    '<button type="button" class="btn" data-action="delScope" data-s="following" data-id="' + esc(e.id) + '" data-occ="' + esc(occ) + '">Celle-ci et les suivantes</button>' +
+    '<button type="button" class="btn danger" data-action="delScope" data-s="all" data-id="' + esc(e.id) + '" data-occ="' + esc(occ) + '">Toute la série</button>' +
+    '<button type="button" class="btn quiet" data-action="closeSheet">Annuler</button></div>', async () => false);
+}
+function deleteOccurrences(e, occ, scope){
+  const copy = Object.assign({}, e);
+  let msg = 'Occurrence supprimée', next = null;
+  if (scope === 'one') { const skip = (e.skip || []).concat(occ).filter((x, i, l) => l.indexOf(x) === i).slice(-100); next = Object.assign(strip(e), {skip}); }
+  else if (scope === 'following' && occ > e.date) { next = Object.assign(strip(e), {rec: Object.assign({}, e.rec, {until: ymdPlus(occ, -1)})}); msg = 'Occurrences supprimées'; }
+  else msg = 'Série supprimée';
+  run(async () => {
+    if (next) await store.set('events', e.id, next); else await store.remove('events', e.id);
+    toast(msg, async () => { await run(() => store.set('events', copy.id, strip(copy))); });
+  });
 }
 function weekStart(d){ const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }
 function renderCal(){
@@ -1443,12 +1679,12 @@ function renderCal(){
     '<span class="sep"></span><button type="button" class="btn primary" data-action="newEvent">+ Événement</button>';
 
   const today = todayStr();
-  const upcoming = state.events.filter(e => e.date >= today).sort(evSort);
+  const upcoming = upcomingEvents();
   let html = '';
 
   if (ui.calMode === 'list') {
     html += upcoming.length ? groupByDate(upcoming) : '<p class="empty">Aucun événement à venir.</p>';
-    const past = state.events.filter(e => e.date < today).sort(evSort).reverse();
+    const past = state.events.filter(e => !e.rec && e.date < today).map(e => Object.assign({}, e, {occ: e.date})).concat(occList(ymdPlus(today, -90), ymdPlus(today, -1)).filter(o => o.rec)).sort(evSort).reverse();
     if (past.length) {
       html += '<p><button type="button" class="link" data-action="showPast">' + (cal.showPast ? 'Masquer les événements passés' : 'Voir les événements passés (' + past.length + ')') + '</button></p>';
       if (cal.showPast) html += groupByDate(past);
@@ -1500,12 +1736,26 @@ function groupByDate(evs){
 
 /* ---------- réglages ---------- */
 const memberColor = i => 'var(' + EXTRA_COLORS[i] + ')';
+// choix d'un avatar (animal, personne ou photo) et de sa couleur de fond, dans le formulaire des réglages
+function avatarPickerHtml(who, field, kind, defCol, label){
+  const cur = kind === 'photo' && photoOf(who) ? 'photo' : (isAvatarKind(kind) ? kind : 'fox'), ci = state.settings.avcol[who], col = avColorOf(who) || defCol;
+  const grid = list => '<div class="seg avgrid">' + list.map(a => '<label class="opt"><input type="radio" name="' + field + '" value="' + a + '"' + (cur === a ? ' checked' : '') + '><span title="' + esc(AVATAR_NAMES[a]) + '" style="padding:0 3px">' + avatar(who, 44, a, col) + '</span></label>').join('') + '</div>';
+  const ph = photoOf(who);
+  return '<details class="avpick" data-who="' + esc(who) + '"><summary><span class="avcur">' + avatar(who, 44, cur, col) + '</span><span>Avatar' + (label ? ' de ' + esc(label) : '') + ' <i class="muted">(toucher pour changer)</i></span></summary>' +
+    '<p class="sub">Animaux</p>' + grid(ANIMALS) + '<p class="sub">Personnes</p>' + grid(PEOPLE_AV) +
+    '<p class="sub">Photo</p><div class="seg"><label class="opt"><input type="radio" name="' + field + '" value="photo"' + (cur === 'photo' ? ' checked' : '') + (ph ? '' : ' disabled') + '><span title="Ma photo" style="padding:0 3px">' + (ph ? avatar(who, 44, 'photo', col) : '<span class="av" style="width:44px;height:44px;--pc:' + col + '"></span>') + '</span></label></div>' +
+    '<label class="fld"><span>' + (ph ? 'Changer la photo' : 'Ajouter une photo') + ' (visible seulement par la famille)</span><input type="file" accept="image/*" data-photo="' + esc(who) + '"></label>' +
+    (ph ? '<p style="margin:0 0 8px"><button type="button" class="btn small quiet" data-action="photoRemove" data-who="' + esc(who) + '">Retirer la photo</button></p>' : '') +
+    '<p class="sub">Couleur de fond</p><div class="seg" role="radiogroup" aria-label="Couleur de fond">' +
+    '<label class="opt"><input type="radio" name="avc_' + esc(who) + '" value="-1"' + (typeof ci === 'number' ? '' : ' checked') + '><span style="padding:6px 10px">Par défaut</span></label>' +
+    AV_COLORS.map((c, i) => '<label class="opt"><input type="radio" name="avc_' + esc(who) + '" value="' + i + '"' + (ci === i ? ' checked' : '') + '><span title="' + esc(c[1]) + '" style="padding:3px 6px"><i class="dot" style="--pc:' + c[0] + ';width:26px;height:26px"></i></span></label>').join('') + '</div></details>';
+}
 function memberRowHtml(m, i){
   const id = esc(m.id), col = memberColor(i);
-  const swatches = AVATARS.map(a => '<label class="opt"><input type="radio" name="mav_' + id + '" value="' + a + '"' + (m.avatar === a ? ' checked' : '') + '><span title="' + AVATAR_NAMES[a] + '" style="padding:0 6px">' + avatar(m.id, 48, a, col) + '</span></label>').join('');
+  const picker = avatarPickerHtml(m.id, 'mav_' + m.id, m.avatar, col);
   return '<div class="mrow" data-id="' + id + '" style="--pc:' + col + '">' +
     '<label class="fld"><span><i class="dot" style="--pc:' + col + '"></i>Prénom du membre</span><input type="text" name="mn_' + id + '" maxlength="24" autocomplete="off" value="' + esc(m.name) + '" placeholder="Ex. Papi"></label>' +
-    '<div class="fld"><span class="lab">Avatar</span><div class="seg">' + swatches + '</div></div>' +
+    picker +
     '<label class="check"><input type="checkbox" name="mon_' + id + '"' + (m.on ? ' checked' : '') + '><span>Afficher ce membre (décoché : masqué, l’historique reste)</span></label></div>';
 }
 function addMemberRow(){
@@ -1518,14 +1768,39 @@ function addMemberRow(){
   const last = $$('.mrow input[type=text]', box).pop();
   if (last) last.focus();
 }
+// Validation douce des points : réservée aux parents désignés (et à l'organisateur). Verrouillage de confort, pas une sécurité forte.
+function validationBoxHtml(){
+  const v = state.settings.validation;
+  if (!isParent(meOf())) return valOn() ? '<p class="help">Les points des enfants sont confirmés par un parent, ou automatiquement au bout de ' + esc(valLabel(v.hours)) + '.</p>' : '';
+  return '<p class="sub">Confirmation des points</p>' +
+    '<label class="check"><input type="checkbox" name="valOn"' + (v.on ? ' checked' : '') + '><span>Un parent confirme les points des enfants</span></label>' +
+    '<p class="help">Les points restent « en attente de confirmation » puis comptent d’eux-mêmes : le jeu n’est jamais bloqué. Supprimer une tâche validée annule ses points.</p>' +
+    '<div class="fld"><span class="lab">Qui confirme ?</span>' + checks('valParent', activePeople().map(p => [p, pname(p), COLORS[p]]), v.parents) + '</div>' +
+    '<div class="fld"><span class="lab">Confirmation automatique après</span>' + radios('valHours', VAL_HOURS.map(h => [String(h), valLabel(h)]), String(v.hours)) + '</div>';
+}
+// vignettes du sélecteur de palette : petit aperçu (fond, bandeau, carte, bouton) dans le mode actuellement affiché
+const BASE_LOOK = {name: 'Violet d’origine', hint: 'L’apparence habituelle',
+  light: {bg: '#f6f5fd', surface: '#ffffff', line: '#e8e6f5', primary: '#6c4cf1', g1: '#6c4cf1', g2: '#3d7bff'},
+  dark: {bg: '#14122a', surface: '#1f1c3b', line: '#302c58', primary: '#9a85ff', g1: '#7a5cff', g2: '#3d7bff'}};
+const isNight = () => ui.theme === 'dark' || (ui.theme !== 'light' && !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches));
+function paletteThumbs(){
+  const cur = PALETTES[ui.palette] ? ui.palette : 'violet', mode = isNight() ? 'dark' : 'light';
+  return PALETTE_KEYS.map(k => {
+    const d = k === 'violet' ? BASE_LOOK : PALETTES[k], t = d[mode];
+    return '<label class="opt pal-o"><input type="radio" name="palette" value="' + k + '"' + (cur === k ? ' checked' : '') + '><span class="pth-w"><span class="pth" style="background:' + t.bg + ';border-color:' + t.line + '" aria-hidden="true">' +
+      '<i class="pth-top" style="background:linear-gradient(135deg,' + t.g1 + ',' + t.g2 + ')"></i><i class="pth-card" style="background:' + t.surface + ';border-color:' + t.line + '"></i><i class="pth-btn" style="background:' + t.primary + '"></i></span>' +
+      '<b>' + esc(d.name) + '</b><small>' + esc(d.hint) + '</small></span></label>';
+  }).join('');
+}
 function settingsSheet(addNew){
   const s = state.settings;
   const body =
     '<p class="help">Les prénoms, les membres et la colonne de ta fille sont partagés avec toute la famille.</p>' +
     (store.backend === 'firebase' && state.mode === 'shared' ? '<div class="fld" id="codesBox">' + codesBoxHtml() + '</div>' : '') +
     ['a','b','c'].map(k => '<label class="fld"><span>' + (k === 'a' ? 'Premier prénom' : k === 'b' ? 'Deuxième prénom' : 'Troisième prénom') + '</span><input type="text" name="n_' + k + '" maxlength="24" autocomplete="off" value="' + esc(s.names[k]) + '"></label>').join('') +
-    activePeople().filter(p => BASE_PEOPLE.indexOf(p) >= 0).map(p => '<div class="fld"><span class="lab">Avatar de ' + esc(pname(p)) + '</span><div class="seg">' + AVATARS.map(a => '<label class="opt"><input type="radio" name="av_' + p + '" value="' + a + '"' + (s.avatars[p] === a ? ' checked' : '') + '><span title="' + AVATAR_NAMES[a] + '" style="padding:0 6px">' + avatar(p, 48, a) + '</span></label>').join('') + '</div></div>').join('') +
+    activePeople().filter(p => BASE_PEOPLE.indexOf(p) >= 0).map(p => avatarPickerHtml(p, 'av_' + p, s.avatars[p], COLORS[p], pname(p))).join('') +
     '<label class="check"><input type="checkbox" name="daughterOn"' + (s.daughterOn ? ' checked' : '') + '><span>Utiliser la colonne de ma fille</span></label>' +
+    validationBoxHtml() +
     '<p class="sub">Autres membres de la famille</p>' +
     '<div id="memberRows">' + s.members.map((m, i) => memberRowHtml(m, i)).join('') + '</div>' +
     '<p style="margin:0 0 12px"><button type="button" class="btn small" data-action="addMemberRow">+ Ajouter un membre</button></p>' +
@@ -1533,8 +1808,10 @@ function settingsSheet(addNew){
     '<label class="fld"><span>Récompense du défi</span><input type="text" name="collReward" maxlength="60" autocomplete="off" value="' + esc(s.collReward) + '"></label>' +
     '<div class="seg" style="margin:-6px 0 14px">' + ['Soirée pizza', 'Jeu de société', 'Sortie familiale'].map(r => '<button type="button" class="chip" data-action="rewardPreset" data-t="' + r + '">' + r + '</button>').join('') + '</div>' +
     '<p class="help" style="margin-bottom:4px">Sur cet appareil :</p>' +
-    '<div class="fld" style="margin-top:6px"><span class="lab">Thème</span>' + radios('theme', [['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']], ui.theme === 'light' || ui.theme === 'dark' ? ui.theme : 'auto') + '</div>' +
-    '<label class="check"><input type="checkbox" name="animOn"' + (ui.fx.anim ? ' checked' : '') + '><span>Animations et confettis</span></label>' +
+    '<div class="fld" style="margin-top:6px"><span class="lab">Apparence de l’application (sur cet appareil)</span><div class="seg pal" id="palBox" role="radiogroup" aria-label="Palette de couleurs">' + paletteThumbs() + '</div></div>' +
+    '<div class="fld"><span class="lab">Jour ou nuit</span>' + radios('theme', [['auto', 'Automatique'], ['light', 'Jour'], ['dark', 'Nuit']], ui.theme === 'light' || ui.theme === 'dark' ? ui.theme : 'auto') + '</div>' +
+    '<label class="check"><input type="checkbox" name="animOn"' + (ui.fx.anim ? ' checked' : '') + '><span>Animations et confettis (sur cet appareil)</span></label>' +
+    '<label class="check"><input type="checkbox" name="avAnimOn"' + (s.avAnim ? ' checked' : '') + '><span>Avatars animés : clin d’œil, sourire et petits sauts (pour toute la famille)</span></label>' +
     '<label class="check"><input type="checkbox" name="soundOn"' + (ui.fx.sound ? ' checked' : '') + '><span>Sons rigolos</span></label>' +
     '<p style="margin:0 0 8px"><button type="button" class="btn small" data-action="soundTest">Écouter un exemple</button></p>' +
     '<p style="margin:10px 0 0"><button type="button" class="btn small" data-action="reload">Actualiser l’app</button> <span class="help">Sur téléphone, tu peux aussi tirer la page vers le bas.</span></p>' +
@@ -1551,8 +1828,17 @@ function settingsSheet(addNew){
     ui.fx = {anim: f.elements.animOn.checked, sound: f.elements.soundOn.checked, chosen: true}; ui.theme = radio(f, 'theme') || 'auto'; applyTheme(); savePrefs();
     const goalV = Math.min(99, Math.max(1, parseInt(val(f, 'goal'), 10) || 20));
     const avatars = {}; BASE_PEOPLE.forEach(p => { avatars[p] = radio(f, 'av_' + p) || state.settings.avatars[p]; });
+    const avcol = Object.assign({}, state.settings.avcol);
+    everyone().concat($$('.mrow', f).map(r => r.dataset.id)).forEach(id => { const v = radio(f, 'avc_' + id); if (v !== '') { if (Number(v) >= 0) avcol[id] = Number(v); else delete avcol[id]; } });
+    const avAnim = f.elements.avAnimOn ? f.elements.avAnimOn.checked : state.settings.avAnim;
     const members = $$('.mrow', f).map((row, i) => { const id = row.dataset.id; return {id, name: val(f, 'mn_' + id) || (i === 0 ? 'Enfant 2' : 'Membre ' + (i + 1)), avatar: radio(f, 'mav_' + id) || DEFAULT_EXTRA_AVATARS[i % DEFAULT_EXTRA_AVATARS.length], on: f.elements['mon_' + id].checked}; });
-    return run(() => store.saveSettings({names, daughterOn: f.elements.daughterOn.checked, goal: goalV, collReward: val(f, 'collReward') || 'Soirée pizza', avatars, members}));
+    // seuls les parents (ou l'organisateur) modifient la validation ; pour les autres elle reste telle quelle
+    let validation = state.settings.validation;
+    if (f.elements.valOn) {
+      const parents = $$('input[name="valParent"]:checked', f).map(i => i.value);
+      validation = {on: f.elements.valOn.checked, parents: parents.length ? parents : validation.parents, hours: Number(radio(f, 'valHours')) || validation.hours};
+    }
+    return run(() => store.saveSettings({names, daughterOn: f.elements.daughterOn.checked, goal: goalV, collReward: val(f, 'collReward') || 'Soirée pizza', avatars, members, validation, favs: state.settings.favs, avcol, avAnim}));
   });
   if (addNew) addMemberRow();
 }
@@ -1579,13 +1865,64 @@ function renderChrome(){
   const pt = $('#pageTitle'); if (pt) { const n = NAV.filter(x => x[0] === ui.view)[0]; pt.hidden = ui.view === 'home'; pt.textContent = n ? n[1] : ''; }
   renderNav();
 }
+/* ===== avatars animés : au repos (respiration, clignement) et sur événement (clin d'œil + sourire, petit saut avec étoiles) ===== */
+const avAnimOn = () => fxOn() && state.settings.avAnim !== false;
+const avActive = {};
+function avStars(el){
+  const r = el.getBoundingClientRect(), box = document.createElement('span');
+  box.className = 'av-stars'; box.setAttribute('aria-hidden', 'true');
+  box.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px';
+  box.innerHTML = [-1, 0, 1, -0.5, 0.5].map((d, i) => '<i style="--dx:' + Math.round(d * r.width * .6) + 'px;--sd:' + (i * 0.07) + 's">★</i>').join('');
+  document.body.appendChild(box); setTimeout(() => box.remove(), 1500);
+}
+function avApply(who, kind, el){
+  el.classList.add('smiling', kind === 'cheer' ? 'cheer' : 'wink');
+  setTimeout(() => el.classList.remove(kind === 'cheer' ? 'cheer' : 'wink'), kind === 'cheer' ? 950 : 1050);
+  setTimeout(() => el.classList.remove('smiling'), 1700);
+}
+// kind : 'wink' (clin d'œil et sourire) ou 'cheer' (saut et étoiles). Rien ne bouge si les animations sont coupées.
+function avReact(who, kind){
+  if (!avAnimOn()) return false;
+  const els = $$('.av[data-who="' + who + '"]').filter(e => e.offsetParent !== null);
+  if (!els.length) return false;
+  avActive[who] = {kind, until: Date.now() + 1700};
+  els.forEach(el => avApply(who, kind, el));
+  if (kind === 'cheer') avStars(els[0]);
+  return true;
+}
+// les écrans se redessinent souvent : une réaction en cours est remise sur les nouveaux avatars (sans étoiles en double)
+function avReapply(){
+  Object.keys(avActive).forEach(who => { const a = avActive[who]; if (a.until <= Date.now()) { delete avActive[who]; return; } $$('.av[data-who="' + who + '"]').forEach(el => { if (!el.classList.contains('smiling')) el.classList.add('smiling'); }); });
+}
+// événements : une fois chacun, d'après la comparaison avec ce que cet appareil a déjà vu (la première fois, on ne fait que mémoriser)
+function avatarWatch(){
+  document.documentElement.setAttribute('data-avanim', avAnimOn() ? 'on' : 'off');
+  if (!state.loaded.points || !state.loaded.jokers || state.mode === 'connecting') return;
+  const ppl = everyone(), cur = {pts: {}, tk: {}, jk: {}, ch: (ui.avSeen && ui.avSeen.ch ? ui.avSeen.ch.slice(-12) : [])};
+  ppl.forEach(who => { const lp = livePoints().filter(p => p.who === who); cur.pts[who] = lp.length; cur.tk[who] = Math.floor(totalPts(who) / 10); cur.jk[who] = state.jokers.filter(j => j.who === who).length; });
+  const wk = new Date().getDay() === 0 ? curWeek() : prevWeek();
+  const champs = championOf(wk).list.map(w => wk + ':' + w);
+  const first = !ui.avSeen, prev = ui.avSeen || {pts: {}, tk: {}, jk: {}, ch: []}, ev = [];
+  if (!first) {
+    ppl.forEach(who => {
+      if ((cur.tk[who] || 0) > (prev.tk[who] === undefined ? cur.tk[who] : prev.tk[who]) || (cur.jk[who] || 0) > (prev.jk[who] === undefined ? cur.jk[who] : prev.jk[who])) ev.push([who, 'cheer']);
+      else if ((cur.pts[who] || 0) > (prev.pts[who] === undefined ? cur.pts[who] : prev.pts[who])) ev.push([who, 'wink']);
+    });
+    champs.forEach(k => { if (prev.ch.indexOf(k) < 0) ev.push([k.split(':')[1], 'cheer']); });
+  }
+  champs.forEach(k => { if (cur.ch.indexOf(k) < 0) cur.ch.push(k); });
+  if (first || JSON.stringify(cur) !== JSON.stringify(prev)) { ui.avSeen = cur; savePrefs(); }
+  const done = {};
+  ev.forEach(e => { if (!done[e[0]]) { done[e[0]] = 1; avReact(e[0], e[1]); } });
+  avReapply();
+}
 function renderAll(){
   if (VIEWS.indexOf(ui.view) < 0) ui.view = 'home';
   renderChrome();
   const r = {home: renderHome, tasks: renderTasks, fun: renderChallenges, wheel: renderWheel, bonus: renderBonus, family: renderFamily, history: renderHistory, cal: renderCal, shop: renderShop, meals: renderMeals};
   r[ui.view]();
   renderGate(); ensureCodes();
-  finalizeWeeks(); maybeCelebrate(); openDeepLate();
+  finalizeWeeks(); maybeCelebrate(); openDeepLate(); noteConfirmed(); avatarWatch();
 }
 function setView(v){ if (v === 'meals') mealsScroll = true; ui.view = v; savePrefs(); renderAll(); window.scrollTo(0, 0); }
 
@@ -1602,10 +1939,40 @@ const goalOf = () => state.settings.goal;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const ptsOf = t => Number(t.pts) || 2;
 
+/* ---------- validation douce des points ---------- */
+// Un point peut être « en attente » (status 'pending', confirmAt = heure de confirmation automatique), « confirmé » (status 'confirmed', ou
+// aucun statut : anciennes données) ou « annulé » (status 'cancelled', avec cancelledAt, cancelledBy, cancelReason). Rien n'est effacé.
+// Seuls les points confirmés (ou dont l'heure de confirmation automatique est passée) comptent : total, niveaux, tickets, badges, classement.
+const valOn = () => !!state.settings.validation.on;
+const valHours = () => state.settings.validation.hours;
+const isParent = p => state.settings.validation.parents.indexOf(p) >= 0 || (!!state.codes && state.codes.admin === p);
+const isCancelled = p => p.status === 'cancelled';
+const isWaiting = p => p.status === 'pending' && (Number(p.confirmAt) || 0) > Date.now();
+const isLive = p => !isCancelled(p) && !isWaiting(p);
+const livePoints = () => state.points.filter(isLive);
+const waitingPoints = () => state.points.filter(isWaiting);
+const keptPoints = () => state.points.filter(p => !isCancelled(p));
+const agoLabel = ms => {
+  const m = Math.max(0, Math.round((Date.now() - (Number(ms) || 0)) / 60000));
+  return m < 1 ? 'À l’instant' : m < 60 ? 'Il y a ' + m + ' min' : m < 1440 ? 'Il y a ' + Math.round(m / 60) + ' h' : 'Il y a ' + Math.round(m / 1440) + ' j';
+};
+const inLabel = ms => {
+  const m = Math.max(1, Math.round(((Number(ms) || 0) - Date.now()) / 60000));
+  return m < 60 ? m + ' min' : m < 1440 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' j';
+};
+// identifiant d'un point : toujours tâche_personne, donc deux validations de la même tâche par la même personne tombent sur le même document
+// (la base refuse alors la seconde). Un point annulé garde sa trace : une nouvelle validation prend un suffixe _r2, _r3…
+function pointId(taskId, who){
+  const base = taskId + '_' + who;
+  let id = base, n = 1;
+  while (state.points.some(p => p.id === id)) id = base + '_r' + (++n);
+  return id;
+}
+
 function totalsOf(wk){
   const t = {};
   everyone().forEach(p => { t[p] = 0; });
-  state.points.forEach(p => { if (p.week === wk && t[p.who] !== undefined) t[p.who] += Number(p.pts) || 0; });
+  livePoints().forEach(p => { if (p.week === wk && t[p.who] !== undefined) t[p.who] += Number(p.pts) || 0; });
   return t;
 }
 function peopleFor(wk){ const t = totalsOf(wk); return everyone().filter(p => activePeople().indexOf(p) >= 0 || t[p] > 0); }
@@ -1614,7 +1981,7 @@ function championOf(wk){
   const max = Math.max.apply(null, [0].concat(ppl.map(p => t[p])));
   return {t, max, list: max > 0 ? ppl.filter(p => t[p] === max) : []};
 }
-const countOf = wk => new Set(state.points.filter(p => p.week === wk).map(p => p.taskId || p.id)).size;
+const countOf = wk => new Set(livePoints().filter(p => p.week === wk).map(p => p.taskId || p.id)).size;
 const namesOf = list => list.map(pname).join(' et ');
 
 /* icônes simples */
@@ -1642,7 +2009,7 @@ const BADGES = [
 const dayGap = (a, b) => Math.round((parseYmd(b) - parseYmd(a)) / 864e5);
 function badgesOf(who, extra){
   const ex = extra || [];
-  const all = state.points.filter(p => !ex.some(e => e.taskId && e.taskId === p.taskId)).concat(ex).filter(p => p.who === who);
+  const all = livePoints().filter(p => !ex.some(e => e.taskId && e.taskId === p.taskId)).concat(ex).filter(p => p.who === who);
   const days = Array.from(new Set(all.map(p => p.day).filter(Boolean))).sort();
   const out = {streak3:false, perfect:false, team:false, comeback:false};
   let run3 = 1;
@@ -1662,7 +2029,7 @@ function badgesOf(who, extra){
   return out;
 }
 function curStreak(who){
-  const days = new Set(state.points.filter(p => p.who === who).map(p => p.day));
+  const days = new Set(livePoints().filter(p => p.who === who).map(p => p.day));
   let d = parseYmd(todayStr());
   if (!days.has(ymd(d))) d = addDays(d, -1);
   let n = 0;
@@ -1782,6 +2149,13 @@ function popDone(pts, msg, extra, lv){
     (lv ? xpBar(lv) + '<p class="muted" style="margin:4px 0 0">Niveau ' + lv.level + ' : ' + lv.into + ' / ' + lv.need + '</p>' : ''), extra ? 3800 : 2800);
 }
 
+function popPending(pts, msg, extra){
+  pop('<svg class="chk" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l8 8 14-16"/></svg>' +
+    '<div class="pts-big pend">' + pts + ' point' + (pts > 1 ? 's' : '') + '</div><p class="big" style="margin:4px 0 0">' + esc(msg) + '</p>' +
+    '<p class="muted" style="margin:6px 0 0">' + esc(extra) + '</p>', 3800);
+}
+const valLabel = h => h === 1 ? '1 heure' : h < 24 ? h + ' heures' : h === 24 ? '24 heures' : (h / 24) + ' jours';
+
 /* terminer une tâche : chaque participant reçoit ses points une seule fois (un point par personne et par tâche) */
 function setStatus(t, next){
   if (next === 'done') return finishTask(t);
@@ -1803,21 +2177,41 @@ function askWho(t, preset){
     '<div class="sheet-actions"><button type="submit" class="btn primary">Terminée</button></div>',
     async f => { const who = $$('input[name="who"]:checked', f).map(i => i.value); if (!who.length) return false; closeSheet(); completeTask(t, who); return 'keep'; });
 }
+const completing = new Set();
 async function completeTask(t, whoList){
+  if (completing.has(t.id)) return;  // double appui : une seule validation à la fois
+  completing.add(t.id);
+  try { await completeTaskNow(t, whoList); } finally { completing.delete(t.id); }
+}
+async function completeTaskNow(t, whoList){
   const list = Array.from(new Set(whoList)).filter(Boolean), multi = list.length > 1;
   const wk = curWeek(), cBefore = countOf(wk), pts = ptsOf(t), day = todayStr();
   const fresh = list.filter(w => !hasPoints(t.id, w));
-  // un seul participant : identifiant du point = identifiant de la tâche (comme avant) ; plusieurs : un point par personne
-  const recs = fresh.map(w => ({id: multi ? t.id + '_' + w : t.id, rec: {taskId: t.id, title: t.title, who: w, pts, day, week: wkOf(day), at: Date.now(), pool: !!t.tookFromPool}}));
+  // validation douce : si elle est activée, les points d'une personne qui n'est pas parent attendent une confirmation (ou le délai réglé)
+  const me = meOf(), now = Date.now(), pending = valOn() && !isParent(me);
+  const recs = fresh.map(w => {
+    const rec = {taskId: t.id, title: t.title, who: w, pts, day, week: wkOf(day), at: now, pool: !!t.tookFromPool};
+    if (valOn()) {
+      rec.by = me;
+      if (pending) { rec.status = 'pending'; rec.confirmAt = now + valHours() * 3600e3; }
+      else { rec.status = 'confirmed'; rec.confirmedAt = now; rec.confirmedBy = me; }
+    }
+    return {id: pointId(t.id, w), rec};
+  });
   const focus = fresh.indexOf(meOf()) >= 0 ? meOf() : fresh[0];
   const before = focus ? badgesOf(focus) : null;
-  const lvInfo = focus ? levelInfo(focus, pts) : null, lvUp = !!focus && lvInfo.level > levelInfo(focus).level;
+  const lvInfo = focus ? levelInfo(focus, pending ? 0 : pts) : null, lvUp = !pending && !!focus && lvInfo.level > levelInfo(focus).level;
   const ok = await run(async () => {
-    await store.set('tasks', t.id, withOwners(Object.assign(strip(t), {status: 'done', doneAt: Date.now(), doneBy: meOf()}), list));
-    for (const r of recs) await store.set('points', r.id, r.rec);
+    // toutes les écritures partent ensemble (dans l'ordre) : hors connexion, la tâche et ses points s'affichent aussitôt
+    await Promise.all([store.set('tasks', t.id, withOwners(Object.assign(strip(t), {status: 'done', doneAt: Date.now(), doneBy: meOf()}), list))].concat(recs.map(r => store.set('points', r.id, r.rec))));
   });
   if (!ok) return;
   if (!recs.length) { toast('Terminée. Les points de cette tâche étaient déjà comptés.'); return; }
+  if (pending) {
+    // message positif : les points arrivent après confirmation (parent ou délai automatique), jamais de reproche
+    popPending(pts, fresh.length > 1 ? 'Bravo ' + namesOf(fresh) + ' !' : pick(DONE_MSGS), 'Tes ' + pts + ' point' + (pts > 1 ? 's' : '') + ' sont en attente de confirmation. Ils arrivent tout seuls dans ' + valLabel(valHours()) + ' au plus tard.');
+    sfx('done'); return;
+  }
   const after = badgesOf(focus, [recs.filter(r => r.rec.who === focus)[0].rec]);
   const newB = BADGES.filter(b => after[b.id] && !before[b.id]);
   const goalHit = cBefore < goalOf() && cBefore + 1 >= goalOf();
@@ -1874,6 +2268,7 @@ function finalizeWeeks(){
   const wks = new Set(state.points.map(p => p.week).filter(w => w && w < cur));
   wks.forEach(wk => {
     if (byId('weeks', wk) || finalizing.has(wk)) return;
+    if (waitingPoints().some(p => p.week === wk)) return;  // on attend la confirmation des derniers points de la semaine
     finalizing.add(wk);
     const c = championOf(wk);
     Promise.resolve(store.set('weeks', wk, {week: wk, totals: c.t, champions: c.list, max: c.max, count: countOf(wk), goal: goalOf(), closedAt: Date.now()}))
@@ -2017,25 +2412,87 @@ function jokerItems(){
 }
 
 /* ===== refonte : avatars, niveaux, illustrations ===== */
-const AVATARS = ['fox','cat','owl','bear','rabbit','panda'];
-const AVATAR_NAMES = {fox:'Renard', cat:'Chat', owl:'Hibou', bear:'Ours', rabbit:'Lapin', panda:'Panda'};
-const FACES = {
-  fox: '<polygon points="10,9 22,19 9,26" fill="#e8741f"/><polygon points="38,9 26,19 39,26" fill="#e8741f"/><ellipse cx="24" cy="29" rx="14" ry="12.5" fill="#f5a04a"/><path d="M10.5 31c4 2 8 8.5 13.5 8.5S33.5 33 37.5 31c-3.5-1-8 1.5-13.5 1.5S14 30 10.5 31z" fill="#fff"/><circle cx="18" cy="26" r="1.9" fill="#2b2140"/><circle cx="30" cy="26" r="1.9" fill="#2b2140"/><ellipse cx="24" cy="32" rx="2.4" ry="1.8" fill="#2b2140"/>',
-  cat: '<polygon points="10,8 21,17 9,25" fill="#7b7a96"/><polygon points="38,8 27,17 39,25" fill="#7b7a96"/><ellipse cx="24" cy="29" rx="14.5" ry="12.5" fill="#9b9ab5"/><circle cx="18" cy="27" r="2" fill="#2b2140"/><circle cx="30" cy="27" r="2" fill="#2b2140"/><path d="M22 32l2 2 2-2z" fill="#ff8fa3"/><path d="M8 31h8M8 34l8-1.5M40 31h-8M40 34l-8-1.5" stroke="#fff" stroke-width="1" fill="none"/>',
-  owl: '<polygon points="12,9 20,15 11,20" fill="#8a5a3c"/><polygon points="36,9 28,15 37,20" fill="#8a5a3c"/><ellipse cx="24" cy="28" rx="14" ry="14" fill="#a8744f"/><circle cx="17.5" cy="25" r="6" fill="#fff"/><circle cx="30.5" cy="25" r="6" fill="#fff"/><circle cx="17.5" cy="25" r="2.6" fill="#2b2140"/><circle cx="30.5" cy="25" r="2.6" fill="#2b2140"/><polygon points="24,28 21.5,33 26.5,33" fill="#ffc83d"/>',
-  bear: '<circle cx="12" cy="13" r="5.5" fill="#8a5a3c"/><circle cx="36" cy="13" r="5.5" fill="#8a5a3c"/><circle cx="24" cy="28" r="14" fill="#a8744f"/><ellipse cx="24" cy="33" rx="6.5" ry="5" fill="#f1d9bd"/><circle cx="18" cy="25" r="1.9" fill="#2b2140"/><circle cx="30" cy="25" r="1.9" fill="#2b2140"/><ellipse cx="24" cy="31" rx="2.2" ry="1.6" fill="#2b2140"/>',
-  rabbit: '<ellipse cx="17" cy="11" rx="4" ry="9" fill="#fff"/><ellipse cx="31" cy="11" rx="4" ry="9" fill="#fff"/><ellipse cx="17" cy="11" rx="2" ry="6.5" fill="#ffb3c1"/><ellipse cx="31" cy="11" rx="2" ry="6.5" fill="#ffb3c1"/><ellipse cx="24" cy="30" rx="13.5" ry="12" fill="#fff"/><circle cx="18.5" cy="28" r="1.9" fill="#2b2140"/><circle cx="29.5" cy="28" r="1.9" fill="#2b2140"/><ellipse cx="24" cy="33" rx="2" ry="1.5" fill="#ff8fa3"/>',
-  panda: '<circle cx="11.5" cy="13" r="5.5" fill="#2b2140"/><circle cx="36.5" cy="13" r="5.5" fill="#2b2140"/><circle cx="24" cy="28" r="14" fill="#fff"/><ellipse cx="17.5" cy="26" rx="4" ry="5" fill="#2b2140" transform="rotate(-20 17.5 26)"/><ellipse cx="30.5" cy="26" rx="4" ry="5" fill="#2b2140" transform="rotate(20 30.5 26)"/><circle cx="17.5" cy="26" r="1.3" fill="#fff"/><circle cx="30.5" cy="26" r="1.3" fill="#fff"/><ellipse cx="24" cy="33" rx="2.2" ry="1.6" fill="#2b2140"/>'
+// 12 animaux et 10 personnes dessinés en SVG (aucun fichier). Les yeux portent la classe « ey » (clignement, clin d'œil) ;
+// le sourire et les joues (« smile », « cheek ») sont cachés tant qu'un avatar ne réagit pas.
+const INK = '#2b2140';
+const eye = (x, y, r, n, c) => '<circle class="ey e' + n + '" cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + (c || INK) + '"/>';
+const eyes2 = (x1, x2, y, r, c) => eye(x1, y, r, 1, c) + eye(x2, y, r, 2, c);
+const smileArt = (y, c) => '<ellipse class="cheek" cx="14.5" cy="' + (y - 1.5) + '" rx="2.6" ry="1.7" fill="#ff7f9a"/><ellipse class="cheek" cx="33.5" cy="' + (y - 1.5) + '" rx="2.6" ry="1.7" fill="#ff7f9a"/>' +
+  '<path class="smile" d="M19.5 ' + y + 'q4.5 5 9 0" fill="' + (c || '#fff') + '" stroke="' + INK + '" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>';
+const AVATAR_ART = {
+  fox: '<polygon points="10,9 22,19 9,26" fill="#e8741f"/><polygon points="38,9 26,19 39,26" fill="#e8741f"/><ellipse cx="24" cy="29" rx="14" ry="12.5" fill="#f5a04a"/><path d="M10.5 31c4 2 8 8.5 13.5 8.5S33.5 33 37.5 31c-3.5-1-8 1.5-13.5 1.5S14 30 10.5 31z" fill="#fff"/>' + eyes2(18, 30, 26, 1.9) + '<ellipse cx="24" cy="32" rx="2.4" ry="1.8" fill="' + INK + '"/>' + smileArt(35),
+  cat: '<polygon points="10,8 21,17 9,25" fill="#7b7a96"/><polygon points="38,8 27,17 39,25" fill="#7b7a96"/><ellipse cx="24" cy="29" rx="14.5" ry="12.5" fill="#9b9ab5"/>' + eyes2(18, 30, 27, 2) + '<path d="M22 32l2 2 2-2z" fill="#ff8fa3"/><path d="M8 31h8M8 34l8-1.5M40 31h-8M40 34l-8-1.5" stroke="#fff" stroke-width="1" fill="none"/>' + smileArt(36),
+  owl: '<polygon points="12,9 20,15 11,20" fill="#8a5a3c"/><polygon points="36,9 28,15 37,20" fill="#8a5a3c"/><ellipse cx="24" cy="28" rx="14" ry="14" fill="#a8744f"/><circle cx="17.5" cy="25" r="6" fill="#fff"/><circle cx="30.5" cy="25" r="6" fill="#fff"/>' + eyes2(17.5, 30.5, 25, 2.6) + '<polygon points="24,28 21.5,32 26.5,32" fill="#f2a31b"/>' + smileArt(37),
+  bear: '<circle cx="12" cy="13" r="5.5" fill="#8a5a3c"/><circle cx="36" cy="13" r="5.5" fill="#8a5a3c"/><circle cx="24" cy="28" r="14" fill="#a8744f"/><ellipse cx="24" cy="33" rx="6.5" ry="5" fill="#f1d9bd"/>' + eyes2(18, 30, 25, 1.9) + '<ellipse cx="24" cy="31" rx="2.2" ry="1.6" fill="' + INK + '"/>' + smileArt(34),
+  rabbit: '<ellipse cx="17" cy="11" rx="4" ry="9" fill="#fff"/><ellipse cx="31" cy="11" rx="4" ry="9" fill="#fff"/><ellipse cx="17" cy="11" rx="2" ry="6.5" fill="#ffb3c1"/><ellipse cx="31" cy="11" rx="2" ry="6.5" fill="#ffb3c1"/><ellipse cx="24" cy="30" rx="13.5" ry="12" fill="#fff"/>' + eyes2(18.5, 29.5, 28, 1.9) + '<ellipse cx="24" cy="32" rx="1.8" ry="1.3" fill="#ff8fa3"/>' + smileArt(35),
+  panda: '<circle cx="11.5" cy="13" r="5.5" fill="' + INK + '"/><circle cx="36.5" cy="13" r="5.5" fill="' + INK + '"/><circle cx="24" cy="28" r="14" fill="#fff"/><ellipse cx="17.5" cy="26" rx="4" ry="5" fill="' + INK + '" transform="rotate(-20 17.5 26)"/><ellipse cx="30.5" cy="26" rx="4" ry="5" fill="' + INK + '" transform="rotate(20 30.5 26)"/>' + eyes2(17.5, 30.5, 26, 1.3, '#fff') + '<ellipse cx="24" cy="32" rx="2.2" ry="1.6" fill="' + INK + '"/>' + smileArt(35),
+  dog: '<ellipse cx="10.5" cy="23" rx="5.5" ry="10" fill="#8a5a3c" transform="rotate(14 10.5 23)"/><ellipse cx="37.5" cy="23" rx="5.5" ry="10" fill="#8a5a3c" transform="rotate(-14 37.5 23)"/><ellipse cx="24" cy="28" rx="13.5" ry="13" fill="#e9c9a0"/><ellipse cx="24" cy="21" rx="3.5" ry="5" fill="#8a5a3c" opacity=".35"/><ellipse cx="24" cy="33.5" rx="7" ry="5.5" fill="#fff4e3"/>' + eyes2(18, 30, 25, 2) + '<ellipse cx="24" cy="31" rx="2.8" ry="2" fill="' + INK + '"/>' + smileArt(35.5),
+  penguin: '<ellipse cx="24" cy="28" rx="14" ry="14" fill="#2f3e5c"/><ellipse cx="24" cy="31" rx="10.5" ry="10.5" fill="#fff"/><ellipse cx="17" cy="24" rx="4.2" ry="4.8" fill="#fff"/><ellipse cx="31" cy="24" rx="4.2" ry="4.8" fill="#fff"/>' + eyes2(17.5, 30.5, 25, 1.9) + '<polygon points="24,28 20.5,31.5 27.5,31.5" fill="#f5a623"/>' + smileArt(36),
+  lion: '<circle cx="24" cy="27" r="17" fill="#c9701a"/><circle cx="12" cy="14" r="3.5" fill="#f5b04a"/><circle cx="36" cy="14" r="3.5" fill="#f5b04a"/><circle cx="24" cy="28" r="12.5" fill="#f7c76a"/><ellipse cx="24" cy="33" rx="6" ry="4.6" fill="#fff0c8"/>' + eyes2(18.5, 29.5, 26, 1.9) + '<path d="M21.8 30.5h4.4l-2.2 2.4z" fill="#8a4a1c"/>' + smileArt(35.5),
+  frog: '<circle cx="15" cy="17" r="6.5" fill="#6cc24a"/><circle cx="33" cy="17" r="6.5" fill="#6cc24a"/><ellipse cx="24" cy="29" rx="15" ry="12" fill="#7ed957"/><circle cx="15" cy="17" r="4.4" fill="#fff"/><circle cx="33" cy="17" r="4.4" fill="#fff"/>' + eyes2(15, 33, 17, 2.4) + '<circle cx="21.5" cy="28" r=".9" fill="#3a8a2a"/><circle cx="26.5" cy="28" r=".9" fill="#3a8a2a"/><path d="M12 32q12 6 24 0" fill="none" stroke="#3a8a2a" stroke-width="1.4" stroke-linecap="round"/>' + smileArt(36),
+  koala: '<circle cx="9.5" cy="17" r="7.5" fill="#9aa0ae"/><circle cx="38.5" cy="17" r="7.5" fill="#9aa0ae"/><circle cx="9.5" cy="17" r="4.2" fill="#f3c9d2"/><circle cx="38.5" cy="17" r="4.2" fill="#f3c9d2"/><ellipse cx="24" cy="29" rx="13.5" ry="12.5" fill="#b8bdc9"/>' + eyes2(18, 30, 26, 1.9) + '<ellipse cx="24" cy="30.5" rx="4" ry="5" fill="#3b3550"/>' + smileArt(37),
+  monkey: '<circle cx="9.5" cy="26" r="5.5" fill="#8a5a3c"/><circle cx="38.5" cy="26" r="5.5" fill="#8a5a3c"/><circle cx="9.5" cy="26" r="3" fill="#f1d3b0"/><circle cx="38.5" cy="26" r="3" fill="#f1d3b0"/><ellipse cx="24" cy="27" rx="13.5" ry="13.5" fill="#8a5a3c"/><path d="M13 24c0-5 5-7 11-5 6-2 11 0 11 5 0 5-3 7-6 7-3 0-3-2-5-2s-2 2-5 2c-3 0-6-2-6-7z" fill="#f1d3b0"/><ellipse cx="24" cy="33.5" rx="7.5" ry="5.5" fill="#f1d3b0"/>' + eyes2(19, 29, 25, 1.9) + '<ellipse cx="22.4" cy="31" rx=".8" ry="1" fill="#8a5a3c"/><ellipse cx="25.6" cy="31" rx=".8" ry="1" fill="#8a5a3c"/>' + smileArt(35.5)
 };
+// personnes : buste, cheveux (derrière puis devant), traits communs
+function human(o){
+  const sk = o.skin, dk = o.skinDk || 'rgba(0,0,0,.18)', hair = o.hair || '#3b2a20', style = o.style || 'short';
+  let back = '', front = '';
+  if (style === 'long') { back = '<path d="M10.5 28c-1-11 5-17.5 13.5-17.5S38.5 17 37.5 28c0 7 1 11 3.5 14H7c2.5-3 3.5-7 3.5-14z" fill="' + hair + '"/>'; front = '<path d="M11.5 25c1-8 6-11.5 12.5-11.5s11.500 3.500 12.500 11.500c-4-1-6-4.500-8-7.500-3 3-10 5-17 7.500z" fill="' + hair + '"/>'; }
+  if (style === 'short') front = '<path d="M11.5 24.500c0-8 5-12 12.500-12s12.500 4 12.500 12c-3-1-6-3.500-8-6-4 3-11 5-17 6z" fill="' + hair + '"/>';
+  if (style === 'bob') { back = '<path d="M10 33c-2-14 3-22 14-22s16 8 14 22c-1 2-3 2-4 0V25H14v8c-1 2-3 2-4 0z" fill="' + hair + '"/>'; front = '<path d="M11.5 23c1-7 6-10.500 12.500-10.500S35.500 16 36.500 23c-6-1-18-1-25 0z" fill="' + hair + '"/>'; }
+  if (style === 'curly') { back = [[12, 17], [18, 12.500], [24, 11], [30, 12.500], [36, 17], [10, 24], [38, 24]].map(c => '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="5.500" fill="' + hair + '"/>').join(''); front = '<path d="M13 21c1-4 5-6.500 11-6.500s10 2.500 11 6.500c-4-1.500-7-1.500-11-1.500s-7 0-11 1.500z" fill="' + hair + '"/>'; }
+  if (style === 'bun') { back = '<circle cx="24" cy="9.500" r="5" fill="' + hair + '"/>'; front = '<path d="M11.500 24c0-8 5-12 12.500-12s12.500 4 12.500 12c-4-1-8-3-12.500-3s-8 2-12.500 3z" fill="' + hair + '"/>'; }
+  if (style === 'bald') back = '<path d="M11 27c-1-1-1.500-3-.500-5 .5 2 1.500 3 2.500 3zM37 27c1-1 1.500-3 .500-5-.500 2-1.500 3-2.500 3z" fill="' + hair + '"/>';
+  if (style === 'pigtails') { back = '<circle cx="9.500" cy="25" r="5" fill="' + hair + '"/><circle cx="38.500" cy="25" r="5" fill="' + hair + '"/>'; front = '<path d="M11.500 24c0-8 5-12 12.500-12s12.500 4 12.500 12c-3-1.500-6-4-8-6.500-4 3-11 5-17 6.500z" fill="' + hair + '"/><circle cx="12" cy="20.500" r="1.800" fill="#ff7f9a"/><circle cx="36" cy="20.500" r="1.800" fill="#ff7f9a"/>'; }
+  if (style === 'side') front = '<path d="M11.500 24.500c0-8.500 5-12.500 12.500-12.500s12.500 4 12.500 11.500c-1-2-2-3.500-4-4.500-5 1.500-14 1-21 5.500z" fill="' + hair + '"/>';
+  if (style === 'scarf') { back = '<path d="M9 30c-1-13 5-20 15-20s16 7 15 20c0 6 1 9 2 12H7c1-3 2-6 2-12z" fill="' + o.scarf + '"/>'; front = '<path d="M12 23.500c1-6.500 5-9.500 12-9.500s11 3 12 9.500c-8 2.500-16 2.500-24 0z" fill="' + o.scarf + '"/><path d="M12 24.500c8 2 16 2 24 0" fill="none" stroke="rgba(0,0,0,.15)" stroke-width="1"/>'; }
+  const shirt = '<path d="M7 44c1-7 7-9.500 17-9.500S40 37 41 44z" fill="' + (o.shirt || '#6c4cf1') + '"/>';
+  const neck = '<rect x="20.500" y="34" width="7" height="6" rx="2" fill="' + sk + '"/><path d="M20.500 36.500h7v1.500c-2.500 1-4.500 1-7 0z" fill="' + dk + '" opacity=".6"/>';
+  const head = '<ellipse cx="24" cy="27" rx="11.500" ry="12.500" fill="' + sk + '"/><circle cx="12.500" cy="28" r="2" fill="' + sk + '"/><circle cx="35.500" cy="28" r="2" fill="' + sk + '"/>';
+  const feat = eyes2(19.500, 28.500, 27, 1.700) + '<path d="M24 28.500v2.800" stroke="' + dk + '" stroke-width="1" stroke-linecap="round" fill="none"/><path d="M21 33.500q3 1.800 6 0" stroke="' + INK + '" stroke-width="1.300" stroke-linecap="round" fill="none"/>' +
+    (o.freckles ? '<g fill="#b5714a" opacity=".7"><circle cx="17.500" cy="31" r=".6"/><circle cx="19.500" cy="32" r=".6"/><circle cx="28.500" cy="32" r=".6"/><circle cx="30.500" cy="31" r=".6"/></g>' : '');
+  const extras = (o.beard ? '<path d="M13 30c0 8 4 11.500 11 11.500S35 38 35 30c-2 3-5 5-11 5s-9-2-11-5z" fill="' + hair + '"/><path d="M21 33.500q3 1.800 6 0" stroke="' + INK + '" stroke-width="1.300" stroke-linecap="round" fill="none"/>' : '') +
+    (o.mustache ? '<path d="M19.500 32.200c2-1.600 3.500-.8 4.500 0 1-.8 2.500-1.600 4.500 0-1 1.800-3 1.800-4.500.8-1.500 1-3.500 1-4.500-.8z" fill="' + hair + '"/>' : '') +
+    (o.glasses ? '<g fill="none" stroke="' + INK + '" stroke-width="1.100"><circle cx="19.500" cy="27" r="3.600"/><circle cx="28.500" cy="27" r="3.600"/><path d="M23.100 27h1.800"/></g>' : '');
+  return back + shirt + neck + head + (style === 'scarf' ? '' : '') + feat + extras + front + smileArt(34.500, '#fff');
+}
+const HUMANS = {
+  h1: {name: 'Fille cheveux longs', skin: '#f6d2b6', hair: '#7a4a2a', style: 'long', shirt: '#ff6f61'},
+  h2: {name: 'Garçon blond', skin: '#f6d2b6', hair: '#e8b94a', style: 'short', shirt: '#3d7bff'},
+  h3: {name: 'Femme au carré', skin: '#d9a47a', hair: '#1f1a2e', style: 'bob', shirt: '#18bfae'},
+  h4: {name: 'Homme à la barbe', skin: '#a8714b', hair: '#1f1a2e', style: 'short', beard: true, shirt: '#f2a31b'},
+  h5: {name: 'Mamie à lunettes', skin: '#f3cfb4', hair: '#c9ccd6', style: 'bun', glasses: true, shirt: '#d64fc0'},
+  h6: {name: 'Papi à moustache', skin: '#f0c7a8', hair: '#d9dbe3', style: 'bald', mustache: true, glasses: true, shirt: '#7fb82a'},
+  h7: {name: 'Enfant frisé', skin: '#7a4a32', hair: '#1f1a2e', style: 'curly', shirt: '#6c4cf1'},
+  h8: {name: 'Femme au foulard', skin: '#e2b48e', hair: '#1f1a2e', style: 'scarf', scarf: '#18a9d6', shirt: '#e0709a'},
+  h9: {name: 'Homme à lunettes', skin: '#e8bc98', hair: '#3b2a20', style: 'side', glasses: true, shirt: '#2f3e5c'},
+  h10: {name: 'Rousse à couettes', skin: '#f8d9c4', hair: '#d8602a', style: 'pigtails', freckles: true, shirt: '#ffc83d'}
+};
+Object.keys(HUMANS).forEach(k => { AVATAR_ART[k] = human(HUMANS[k]); });
+const ANIMALS = ['fox', 'cat', 'owl', 'bear', 'rabbit', 'panda', 'dog', 'penguin', 'lion', 'frog', 'koala', 'monkey'];
+const PEOPLE_AV = Object.keys(HUMANS);
+const AVATARS = ANIMALS.concat(PEOPLE_AV);
+const AVATAR_NAMES = {fox: 'Renard', cat: 'Chat', owl: 'Hibou', bear: 'Ours', rabbit: 'Lapin', panda: 'Panda', dog: 'Chien', penguin: 'Manchot', lion: 'Lion', frog: 'Grenouille', koala: 'Koala', monkey: 'Singe'};
+PEOPLE_AV.forEach(k => { AVATAR_NAMES[k] = HUMANS[k].name; });
+const isAvatarKind = k => AVATARS.indexOf(k) >= 0;
+// couleurs de fond au choix (le défaut reste la couleur du membre)
+const AV_COLORS = [['#ff6f61', 'Corail'], ['#f2a31b', 'Soleil'], ['#7fb82a', 'Citron vert'], ['#18bfae', 'Menthe'], ['#3d7bff', 'Ciel'], ['#18a9d6', 'Océan'], ['#6c4cf1', 'Violet'], ['#e0709a', 'Rose'], ['#d64fc0', 'Prune'], ['#a9774d', 'Noisette']];
+const avColorOf = who => { const i = state.settings.avcol && state.settings.avcol[who]; return typeof i === 'number' && AV_COLORS[i] ? AV_COLORS[i][0] : ''; };
+const PHOTO_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]{20,}$/;
+const photoOf = who => { const d = state.photos.filter(x => x.id === who)[0]; return d && typeof d.img === 'string' && PHOTO_RE.test(d.img) ? d.img : ''; };
 function avatar(who, size, kind, color){
   const s = size || 40;
-  const k = kind || (state.settings.avatars && state.settings.avatars[who]) || 'fox';
-  return '<span class="av" style="--pc:' + (color || COLORS[who] || COLORS.all) + ';width:' + s + 'px;height:' + s + 'px"><svg viewBox="5 6 38 38" aria-hidden="true"><circle cx="24" cy="24" r="24" style="fill:var(--pc)"/>' + (FACES[k] || FACES.fox) + '</svg></span>';
+  let k = kind || (state.settings.avatars && state.settings.avatars[who]) || 'fox';
+  const col = color || avColorOf(who) || COLORS[who] || COLORS.all, d = '--d:-' + ((who || 'x').split('').reduce((a, c) => a + c.charCodeAt(0), 0) % 50) / 10 + 's';
+  const ph = k === 'photo' ? photoOf(who) : '';
+  if (ph) return '<span class="av photo" data-who="' + esc(who) + '" style="--pc:' + col + ';width:' + s + 'px;height:' + s + 'px;' + d + '"><img src="' + ph + '" alt="" draggable="false"></span>';
+  if (!AVATAR_ART[k]) k = 'fox';
+  return '<span class="av" data-who="' + esc(who) + '" style="--pc:' + col + ';width:' + s + 'px;height:' + s + 'px;' + d + '"><svg viewBox="5 6 38 38" aria-hidden="true"><circle cx="24" cy="24" r="24" style="fill:var(--pc)"/>' + AVATAR_ART[k] + '</svg></span>';
 }
 
 const LEVEL_STEP = 20;
 const LEVEL_TITLES = ['Apprenti', 'Équipier', 'Pro du foyer', 'Expert', 'Champion', 'Légende'];
-const totalPts = who => state.points.filter(p => p.who === who).reduce((s, p) => s + (Number(p.pts) || 0), 0);
+const totalPts = who => livePoints().filter(p => p.who === who).reduce((s, p) => s + (Number(p.pts) || 0), 0);
 function levelInfo(who, plus){
   const total = totalPts(who) + (plus || 0), level = Math.floor(total / LEVEL_STEP) + 1, into = total % LEVEL_STEP;
   return {total, level, into, need: LEVEL_STEP, pct: Math.round(into / LEVEL_STEP * 100), title: LEVEL_TITLES[Math.min(level - 1, LEVEL_TITLES.length - 1)]};
@@ -2353,22 +2810,25 @@ function renderHome(){
   const st = curStreak(me), sp = spinState(me);
   const mine = state.tasks.filter(x => isOwner(x, me) && x.status !== 'done');
   const dueNow = mine.filter(x => (x.due && x.due <= today) || x.status === 'doing').sort(taskSort);
-  const doneToday = state.points.filter(p => p.who === me && p.day === today).length;
+  const doneToday = keptPoints().filter(p => p.who === me && p.day === today).length;
   const tot = doneToday + dueNow.length, pct = tot ? Math.round(doneToday / tot * 100) : 0;
   const later = mine.filter(x => x.due && x.due > today).sort(taskSort).slice(0, 3);
-  const evs = state.events.filter(e => e.date >= today).sort(evSort).slice(0, 2);
+  const evs = upcomingEvents(2);
   const jk = Object.keys(JOKERS).reduce((s, k) => s + jokersLeft(me, k), 0);
   const waiting = visibleSpins().filter(s => s.who === me && !s.used && s.prize !== 'joker').length;
   const ppl = peopleFor(wk), t = totalsOf(wk);
+  const myWait = waitingPoints().filter(p => p.who === me).reduce((n, p) => n + (Number(p.pts) || 0), 0);
   let h = '<section class="hero">' + avatar(me, 80) + '<div class="hero-t"><p class="hello">' + hello + ',</p><h1>' + esc(pname(me)) + '</h1>' +
     '<p class="pills"><span class="pill glass">Niveau ' + lv.level + ' ' + esc(lv.title) + '</span>' + (st ? '<span class="pill glass">' + IC.flame(12) + st + ' jour' + (st > 1 ? 's' : '') + '</span>' : '') + '</p></div>' +
     '<div class="hero-pts"><b>' + lv.total + '</b><span>points</span></div>' +
+    (myWait ? '<p class="hero-pend">' + myWait + ' point' + (myWait > 1 ? 's' : '') + ' en attente de confirmation</p>' : '') +
     '<div class="xp">' + xpBar(lv) + '<p>' + lv.into + ' / ' + lv.need + ' points vers le niveau ' + (lv.level + 1) + '</p></div></section>';
 
   h += '<div class="home-grid"><div>';
   h += onboardCard();
+  h += queueCard();
   const lateL = state.canWrite ? lateTasksOf(me) : [];
-  if (lateL.length) h += '<section class="card"><header class="card-h">' + ico('bell', 20) + '<h2>À confirmer</h2><span class="muted">' + lateL.length + ' en retard</span></header>' +
+  if (lateL.length) h += '<section class="card"><header class="card-h">' + ico('bell', 20) + '<h2>Tâches en retard</h2><span class="muted">' + lateL.length + ' en retard</span></header>' +
     lateL.slice(0, 5).map(x => '<div class="latel"><span class="lt"><b>' + esc(x.title) + '</b><span>Prévue ' + esc(relDate(x.due).toLowerCase()) + '</span></span><button type="button" class="btn small primary" data-action="lateAsk" data-id="' + esc(x.id) + '">Fait ?</button></div>').join('') + '</section>';
   h += '<section class="card"><header class="card-h">' + IC.flame(20) + '<h2>Aujourd’hui</h2><span class="muted">' + doneToday + ' terminée' + (doneToday > 1 ? 's' : '') + ' sur ' + tot + '</span></header>' +
     (tot ? '<div class="prog" role="progressbar" aria-label="Tâches du jour terminées" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><b style="width:' + pct + '%"></b></div>' : '') +
@@ -2394,6 +2854,81 @@ function renderHome(){
   $('#homebody').innerHTML = h;
 }
 
+/* ---------- file « Points à confirmer » (parents) ---------- */
+function queueCard(){
+  const me = meOf();
+  if (!state.canWrite || !isParent(me)) return '';
+  const list = waitingPoints().sort((a, b) => (a.at || 0) - (b.at || 0));
+  if (!list.length) return '';
+  return '<section class="card queue-card"><header class="card-h">' + IC.check(20) + '<h2>Points à confirmer</h2><span class="muted">' + list.length + '</span></header>' +
+    '<p class="help" style="margin:0 0 8px">Sans réponse, les points sont confirmés automatiquement au bout de ' + esc(valLabel(valHours())) + '.</p>' +
+    list.slice(0, 8).map(p => '<div class="qrow" style="--pc:' + COLORS[p.who] + '">' + avatar(p.who, 36) +
+      '<span class="qt"><b>' + esc(pname(p.who)) + '</b> · ' + esc(p.title || 'Tâche') + '<span class="muted">' + (Number(p.pts) || 0) + ' pt' + ((Number(p.pts) || 0) > 1 ? 's' : '') + ' · ' + esc(agoLabel(p.at)) + ' · confirmé seul dans ' + esc(inLabel(p.confirmAt)) + '</span></span>' +
+      '<span class="qa"><button type="button" class="btn small primary" data-action="ptConfirm" data-id="' + esc(p.id) + '">Confirmer</button>' +
+      '<button type="button" class="btn small" data-action="ptAdjust" data-id="' + esc(p.id) + '">Ajuster</button>' +
+      '<button type="button" class="btn small quiet" data-action="ptDecline" data-id="' + esc(p.id) + '">Pas cette fois</button></span></div>').join('') +
+    (list.length > 8 ? '<p class="muted">et ' + (list.length - 8) + ' autre' + (list.length > 9 ? 's' : '') + '</p>' : '') +
+    (list.length > 1 ? '<button type="button" class="btn" data-action="ptAll">Tout confirmer (' + list.length + ')</button>' : '') + '</section>';
+}
+const confirmFields = extra => Object.assign({status: 'confirmed', confirmedAt: Date.now(), confirmedBy: meOf()}, extra || {});
+async function confirmPoints(list){
+  const ok = await run(() => Promise.all(list.map(p => store.update('points', p.id, confirmFields()))));
+  if (ok) { sfx('done'); toast(list.length > 1 ? list.length + ' tâches confirmées. Bravo à toute l’équipe !' : 'Confirmé : bravo ' + pname(list[0].who) + ' !'); }
+}
+function adjustSheet(p){
+  openSheet('Ajuster les points',
+    '<p class="help">« ' + esc(p.title || 'Tâche') + ' » · ' + esc(pname(p.who)) + '</p>' +
+    '<div class="fld">' + radios('adj', LEVELS.map(l => [String(l[0]), l[1]]), String(Number(p.pts) || 2)) + '</div>' +
+    '<div class="sheet-actions"><button type="submit" class="btn primary">Confirmer avec ces points</button></div>',
+    async f => { const n = Number(radio(f, 'adj')) || Number(p.pts) || 2; return run(() => store.update('points', p.id, confirmFields({pts: n}))); });
+}
+function declineSheet(p){
+  openSheet('Pas cette fois',
+    '<p class="help">« ' + esc(p.title || 'Tâche') + ' » · ' + esc(pname(p.who)) + ' · ' + (Number(p.pts) || 0) + ' pt' + ((Number(p.pts) || 0) > 1 ? 's' : '') + '</p>' +
+    '<p>Les points ne seront pas comptés cette fois. La tâche revient « à faire » : ' + esc(pname(p.who)) + ' pourra la refaire pour les gagner. Un petit mot ensemble aide toujours.</p>' +
+    '<div class="sheet-actions"><button type="submit" class="btn primary">Pas cette fois</button></div>',
+    async () => {
+      const t = byId('tasks', p.taskId);
+      return run(async () => {
+        await store.update('points', p.id, {status: 'cancelled', cancelledAt: Date.now(), cancelledBy: meOf(), cancelReason: 'declined', wasStatus: 'pending'});
+        if (t && t.status === 'done' && !state.points.some(x => x.taskId === t.id && x.id !== p.id && !isCancelled(x))) await store.update('tasks', t.id, {status: 'todo'});
+      });
+    });
+}
+/* l'heure de confirmation automatique est calculée à partir du point lui-même (confirmAt) : tout appareil arrive au même résultat.
+   Chaque appareil ouvert note aussi la confirmation dans la base (même contenu partout, la base ignore les doublons). */
+const autoSent = new Set();
+function autoConfirmTick(){
+  const due = state.points.filter(p => p.status === 'pending' && !isWaiting(p));
+  if (state.canWrite) due.forEach(p => {
+    if (autoSent.has(p.id)) return;
+    autoSent.add(p.id);
+    Promise.resolve().then(() => store.update('points', p.id, {status: 'confirmed', auto: true, confirmedAt: Number(p.confirmAt) || Date.now()})).catch(() => autoSent.delete(p.id));
+  });
+  const key = waitingPoints().length + ':' + due.length;
+  if (key !== autoConfirmTick.key) { autoConfirmTick.key = key; if (!sheet) renderAll(); }
+}
+setInterval(autoConfirmTick, 30000);
+// « Bravo, confirmé ! » : on retient les points de cette personne vus en attente, et on la félicite quand ils comptent enfin
+function noteConfirmed(){
+  if (!state.loaded.points) return;
+  const me = meOf(), mine = Array.isArray(ui.pendingMine) ? ui.pendingMine.slice() : [];
+  const seen = new Set(mine), done = [];
+  state.points.forEach(p => { if (p.who === me && isWaiting(p) && !seen.has(p.id)) { mine.push(p.id); seen.add(p.id); } });
+  const keep = mine.filter(id => {
+    const p = state.points.find(x => x.id === id);
+    if (!p || isCancelled(p)) return false;
+    if (isLive(p)) { done.push(p); return false; }
+    return true;
+  }).slice(-40);
+  if (JSON.stringify(keep) !== JSON.stringify(ui.pendingMine || [])) { ui.pendingMine = keep; savePrefs(); }
+  if (done.length) {
+    const n = done.reduce((s, p) => s + (Number(p.pts) || 0), 0);
+    toast('Bravo, confirmé ! +' + n + ' point' + (n > 1 ? 's' : '') + (done.length === 1 ? ' pour « ' + (done[0].title || 'ta tâche') + ' »' : ''));
+    sfx('ding'); if (n >= 3) confetti();
+  }
+}
+
 /* ===== défis ===== */
 function renderChallenges(){
   $('#funbody').innerHTML = collectiveCard() + missionCard() + pactCard() + badgesCard(meOf());
@@ -2403,8 +2938,8 @@ function renderChallenges(){
 function renderFamily(){
   const wk = curWeek(), ch = championOf(wk), sunday = new Date().getDay() === 0, ppl = peopleFor(wk), tw = totalsOf(wk);
   const cards = ppl.map(p => {
-    const lv = levelInfo(p), done = state.points.filter(x => x.who === p).length, bd = badgesOf(p);
-    const recent = state.points.filter(x => x.who === p).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 2);
+    const lv = levelInfo(p), done = livePoints().filter(x => x.who === p).length, bd = badgesOf(p);
+    const recent = livePoints().filter(x => x.who === p).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 2);
     const jkLeft = Object.keys(JOKERS).reduce((s, k) => s + jokersLeft(p, k), 0);
     return '<article class="pcard" style="--pc:' + COLORS[p] + '">' + avatar(p, 76) + '<div class="pc-b"><h3>' + esc(pname(p)) + (sunday && ch.list.indexOf(p) >= 0 ? '<span class="trophy">' + IC.trophy(18) + '</span>' : '') + '</h3>' +
       '<p class="muted" style="margin:0">Niveau ' + lv.level + ' ' + esc(lv.title) + '</p>' + xpBar(lv) +
@@ -2427,7 +2962,139 @@ const AISLE_WORDS = {
   maison: /lessive|savon|shampoing|dentifrice|papier|essuie|eponge|vaisselle|poubelle|sac\b|mouchoir|couche|douche|deodorant|nettoyant|brosse|adoucissant|pile/,
   epicerie: /spaghetti|coquillette|nouille|tortilla|haricots rouges|pois chiche|lait de coco|coulis|pesto|semoule|lasagne|pates|riz\b|farine|sucre|\bsel\b|huile|vinaigre|conserve|cereale|biscuit|chocolat|confiture|cafe|\bthe\b|pain|sauce|semoule|lentille|miel|chips|gateau|cacao|baguette|brioche|ble\b|ketchup|moutarde/
 };
+/* SHOP:BEGIN */
+/* Fonctions pures des courses et des repas (testées par tests/shop.unit.js, qui extrait ce bloc) :
+   lecture d'un ingrédient (« 2 gousses d'ail », « Ail 2 gousses »), clé de regroupement, addition des quantités compatibles,
+   plat répété, copie d'une semaine, lignes du mémo du drive. Les quantités sont gardées en g et en ml (kg, cl, L convertis). */
 const plain = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const UNIT_WORDS = {g: 'g', gr: 'g', gramme: 'g', grammes: 'g', kg: 'kg', kilo: 'kg', kilos: 'kg', ml: 'ml', millilitre: 'ml', millilitres: 'ml', cl: 'cl', centilitre: 'cl', centilitres: 'cl', l: 'L', litre: 'L', litres: 'L',
+  cas: 'càs', cac: 'càc', gousse: 'gousse', gousses: 'gousse', tranche: 'tranche', tranches: 'tranche', boite: 'boîte', boites: 'boîte', pot: 'pot', pots: 'pot', cube: 'cube', cubes: 'cube',
+  sachet: 'sachet', sachets: 'sachet', paquet: 'paquet', paquets: 'paquet', bouteille: 'bouteille', bouteilles: 'bouteille', tete: 'tête', tetes: 'tête', botte: 'botte', bottes: 'botte',
+  pincee: 'pincée', pincees: 'pincée', barquette: 'barquette', barquettes: 'barquette', brique: 'brique', briques: 'brique', sac: 'sac', sacs: 'sac', tablette: 'tablette', tablettes: 'tablette',
+  boule: 'boule', boules: 'boule', feuille: 'feuille', feuilles: 'feuille', bocal: 'bocal', bocaux: 'bocal'};
+const UNIT_FIXED = ['g', 'ml', 'L', 'kg', 'càs', 'càc'];
+const NUM_RE = '(\\d+\\/\\d+|\\d+(?:[.,]\\d+)?\\s*[¼½¾]?|[¼½¾])';
+function numOf(tok){
+  tok = String(tok).trim();
+  if (/^\d+\/\d+$/.test(tok)) { const p = tok.split('/'); return Number(p[0]) / Number(p[1]); }
+  const fr = {'¼': 0.25, '½': 0.5, '¾': 0.75}, last = tok.slice(-1);
+  let v = 0;
+  if (fr[last]) { v = fr[last]; tok = tok.slice(0, -1).trim(); }
+  return tok ? parseFloat(tok.replace(',', '.')) + v : v;
+}
+// unité lue dans un mot : {unit, mul} (kg, cl, L ramenés au gramme ou au millilitre)
+function unitOf(word){
+  const u = UNIT_WORDS[plain(word).replace(/\./g, '')];
+  if (!u) return null;
+  return u === 'kg' ? {unit: 'g', mul: 1000} : u === 'cl' ? {unit: 'ml', mul: 10} : u === 'L' ? {unit: 'ml', mul: 1000} : {unit: u, mul: 1};
+}
+const capital = s => s.charAt(0).toUpperCase() + s.slice(1);
+const stripOf = s => s.trim().replace(/^(?:d['’]|de\s+l['’]|de\s+la\s+|de\s+|du\s+|des\s+)/i, '').trim();
+function parseIngredient(text){
+  let t = String(text || '').replace(/^[-•*]\s*/, '').replace(/\s+/g, ' ').trim(), m;
+  const done = (name, v, u) => ({name: capital(name.trim()), qty: v > 0 ? Math.round(v * 100) / 100 : 0, unit: v > 0 ? u : ''});
+  // quantité devant : « 2 gousses d'ail », « 500g farine », « 3 pommes », « ½ citron »
+  if ((m = t.match(new RegExp('^' + NUM_RE + '\\s*(.+)$')))) {
+    const v = numOf(m[1]), rest = m[2].trim(), w = rest.split(' ')[0], un = unitOf(w);
+    if (un && rest.length > w.length) return done(stripOf(rest.slice(w.length)), v * un.mul, un.unit);
+    if (!un && v > 0 && !/^[-–.,;:]/.test(rest)) return done(rest, v, '');
+  }
+  // quantité derrière : « Ail 2 gousses », « Carottes × 2 », « Nouilles 300 g »
+  if ((m = t.match(new RegExp('^(.*?\\S)\\s+(?:[×x]\\s*)?' + NUM_RE + '\\s*([^\\s\\d]+)?$', 'i')))) {
+    const v = numOf(m[2]), un = m[3] ? unitOf(m[3]) : {unit: '', mul: 1};
+    if (un && v > 0) return done(m[1], v * un.mul, un.unit);
+  }
+  return done(t, 0, '');
+}
+// deux écritures du même produit donnent la même clé (articles, pluriel, accents, ligature œ)
+function ingKey(name){
+  let t = plain(name).replace(/œ/g, 'oe').replace(/æ/g, 'ae').replace(/[’]/g, "'");
+  for (let i = 0; i < 2; i++) t = t.replace(/^(?:le |la |les |l'|un |une |des |du |de la |de l'|d')\s*/, '');
+  return t.split(/\s+/).map(w => w.length > 3 && /[sx]$/.test(w) && !/(ss|us|is|ois|ais)$/.test(w) ? w.slice(0, -1) : w).join(' ');
+}
+const hasQty = x => Number(x && x.qty) > 0;
+// additionne deux quantités de la même sorte ; sinon null (grammes + pièces ou gousses + tête : on ne les additionne pas)
+function mergeQty(a, b){
+  if (!hasQty(a) && !hasQty(b)) return {qty: 0, unit: ''};
+  if (!hasQty(b)) return {qty: Number(a.qty), unit: a.unit || ''};
+  if (!hasQty(a)) return {qty: Number(b.qty), unit: b.unit || ''};
+  if ((a.unit || '') !== (b.unit || '')) return null;
+  return {qty: Math.round((Number(a.qty) + Number(b.qty)) * 100) / 100, unit: a.unit || ''};
+}
+// regroupe une liste d'ingrédients lus : un article par produit, les quantités compatibles s'additionnent
+function combineItems(list){
+  const out = [];
+  list.forEach(it => {
+    if (!it || !it.name) return;
+    const k = ingKey(it.name);
+    for (let i = 0; i < out.length; i++) {
+      if (out[i].key !== k) continue;
+      const mq = mergeQty(out[i], it);
+      if (mq) { out[i].qty = mq.qty; out[i].unit = mq.unit; return; }
+    }
+    out.push({key: k, name: it.name, qty: hasQty(it) ? Number(it.qty) : 0, unit: hasQty(it) ? (it.unit || '') : ''});
+  });
+  return out.map(x => ({name: x.name, qty: x.qty, unit: x.unit}));
+}
+function fracText(v){
+  const w = Math.floor(v + 1e-9), fr = Math.round((v - w) * 4) / 4;
+  if (Math.abs(v - w - fr) < 1e-9 || Math.abs(v - (w + fr)) < 1e-6) {
+    const f = {0.25: '¼', 0.5: '½', 0.75: '¾'}[fr] || '';
+    if (fr >= 1) return String(w + 1);
+    return w > 0 ? w + f : (f || '0');
+  }
+  return String(Math.round(v * 10) / 10);
+}
+function qtyText(qty, unit){
+  qty = Number(qty);
+  if (!(qty > 0)) return '';
+  unit = unit || '';
+  if ((unit === 'g' || unit === 'ml') && qty >= 1000 && qty % 250 === 0) return fracText(qty / 1000) + (unit === 'g' ? ' kg' : ' L');
+  if (!unit) return fracText(qty);
+  return fracText(qty) + ' ' + unit + (qty > 1 && UNIT_FIXED.indexOf(unit) < 0 ? 's' : '');
+}
+// « Ail 3 gousses » : se relit à l'identique ; les pièces s'écrivent « Carottes × 2 »
+const itemText = it => !hasQty(it) ? it.name : it.name + ' ' + (it.unit ? qtyText(it.qty, it.unit) : '× ' + qtyText(it.qty, ''));
+// un article de la liste : la quantité est un champ à part ; les anciens articles (« Ail 2 gousses ») sont relus
+function courseInfo(c){
+  const p = hasQty(c) ? {name: c.name, qty: Number(c.qty), unit: c.unit || ''} : parseIngredient(c.name);
+  return Object.assign(p, {product: c.product || ''});
+}
+const usualSearch = c => String(c.product || '').trim() || parseIngredient(c.name).name;
+const dayNum = s => { const p = String(s).split('-').map(Number); return Math.round(Date.UTC(p[0], p[1] - 1, p[2]) / 864e5); };
+function weekShift(date, days){
+  const d = new Date((dayNum(date) + days) * 864e5);
+  return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
+}
+// le même plat déjà prévu à moins de 4 jours d'un autre créneau ? (avertissement doux, jamais bloquant)
+function repeatNear(repas, name, recipe, date, slot){
+  const k = plain(name).replace(/\s+/g, ' ');
+  if (!k && !recipe) return null;
+  const hit = (repas || []).filter(m => !(m.date === date && m.slot === slot) && Math.abs(dayNum(m.date) - dayNum(date)) <= 3 &&
+    ((k && plain(m.name).replace(/\s+/g, ' ') === k) || (recipe && m.recipe === recipe)));
+  return hit.sort((a, b) => Math.abs(dayNum(a.date) - dayNum(date)) - Math.abs(dayNum(b.date) - dayNum(date)))[0] || null;
+}
+// copie d'une semaine de repas vers une autre : par défaut, les cases déjà remplies sont gardées
+function copyPlan(repas, dstMeals, srcWeek, dstWeek, overwrite){
+  const shift = dayNum(dstWeek) - dayNum(srcWeek), add = [];
+  let skipped = 0;
+  (repas || []).filter(m => m.date && dayNum(m.date) >= dayNum(srcWeek) && dayNum(m.date) < dayNum(srcWeek) + 7 && m.name).forEach(m => {
+    const date = weekShift(m.date, shift);
+    if (!overwrite && (dstMeals || []).some(x => x.date === date && x.slot === m.slot)) { skipped++; return; }
+    const o = {date, slot: m.slot, name: m.name, items: (m.items || []).slice(0, 60)};
+    if (m.recipe) { o.recipe = m.recipe; if (m.pers) o.pers = m.pers; }
+    add.push(o);
+  });
+  return {add, skipped};
+}
+// lignes à coller dans un mémo du drive (le format exact de chaque enseigne est à essayer sur un vrai compte)
+function memoLines(items, style){
+  return (items || []).map(c => {
+    const label = usualSearch(c), q = hasQty(c) ? qtyText(c.qty, c.unit) : '';
+    return !q ? label : style === 'name-first' ? label + ' - ' + q : q + ' ' + label;
+  });
+}
+/* SHOP:END */
 function aisleOf(name){
   const n = plain(name);
   for (const k of ['frais', 'viande', 'boissons', 'maison', 'fruits', 'epicerie']) if (AISLE_WORDS[k].test(n)) return k;
@@ -2436,26 +3103,57 @@ function aisleOf(name){
 const shopActive = () => state.courses.filter(c => !c.archived);
 const shopTodo = () => shopActive().filter(c => !c.done);
 function shopSplit(txt){ return String(txt || '').split(/[,;\n]+/).map(x => x.trim().replace(/\s+/g, ' ').slice(0, 60)).filter(Boolean); }
-async function shopAdd(txt){
-  const names = shopSplit(txt);
-  if (!names.length || !state.canWrite) return {added: 0, dup: 0};
-  let added = 0, dup = 0;
-  await run(async () => {
-    for (const name of names) {
-      const same = state.courses.filter(c => plain(c.name) === plain(name))[0];
-      if (same && !same.archived && !same.done) { dup++; continue; }
-      if (same) await store.update('courses', same.id, {done: false, archived: false, ordered: false, times: (Number(same.times) || 0) + 1});
-      else await store.set('courses', uid(), {name: name.charAt(0).toUpperCase() + name.slice(1), aisle: aisleOf(name), done: false, archived: false, times: 1, createdAt: Date.now(), by: meOf()});
-      added++;
+// ajoute des articles (texte séparé par des virgules, ou liste) : « 2 gousses d'ail » devient l'article Ail avec sa quantité ;
+// un article déjà dans la liste reçoit la quantité en plus (quand les unités vont ensemble) au lieu d'un doublon
+async function shopAdd(src){
+  const parsed = combineItems((Array.isArray(src) ? src.map(x => String(x).trim().slice(0, 60)).filter(Boolean) : shopSplit(src)).map(parseIngredient));
+  if (!parsed.length || !state.canWrite) return {added: 0, dup: 0, merged: 0};
+  let added = 0, dup = 0, merged = 0;
+  const todo = [];
+  parsed.forEach(it => {
+    const k = ingKey(it.name), sameKey = state.courses.filter(c => ingKey(courseInfo(c).name) === k);
+    const fits = c => { const ci = courseInfo(c); return !hasQty(ci) || !hasQty(it) || (ci.unit || '') === (it.unit || ''); };
+    const act = sameKey.filter(c => !c.archived && !c.done && fits(c))[0];
+    if (act) {
+      const ci = courseInfo(act), mq = mergeQty(ci, it);
+      if (!hasQty(it) || !mq || (mq.qty === ci.qty && mq.unit === ci.unit)) { dup++; return; }
+      todo.push(() => store.update('courses', act.id, {name: ci.name, qty: mq.qty, unit: mq.unit, ordered: false}));
+      merged++; return;
     }
+    const old = sameKey.filter(fits)[0];
+    if (old) todo.push(() => store.update('courses', old.id, {name: courseInfo(old).name, qty: hasQty(it) ? it.qty : 0, unit: hasQty(it) ? it.unit : '', done: false, archived: false, ordered: false, times: (Number(old.times) || 0) + 1}));
+    else todo.push(() => store.set('courses', uid(), Object.assign({name: it.name, aisle: aisleOf(it.name), done: false, archived: false, times: 1, createdAt: Date.now(), by: meOf()}, hasQty(it) ? {qty: it.qty, unit: it.unit} : {})));
+    added++;
   });
-  if (added) sfx('pop');
-  if (dup && !added) toast(dup > 1 ? 'Ces articles sont déjà dans la liste.' : 'Cet article est déjà dans la liste.');
-  return {added, dup};
+  if (todo.length) await run(async () => { for (const f of todo) await f(); });
+  if (added || merged) sfx('pop');
+  if (dup && !added && !merged) toast(dup > 1 ? 'Ces articles sont déjà dans la liste.' : 'Cet article est déjà dans la liste.');
+  return {added, dup, merged};
 }
+// message après un ajout groupé (recette, repas, semaine)
+function shopAddToast(r){
+  if (!r) return;
+  const n = r.added + r.merged;
+  if (n) toast(n + ' ingrédient' + (n > 1 ? 's' : '') + ' dans la liste de courses' + (r.merged ? ' (' + r.merged + ' regroupé' + (r.merged > 1 ? 's' : '') + ' avec ce qui y était)' : '') + (r.dup ? ' · ' + r.dup + ' déjà dedans' : '') + '.');
+  else if (r.dup) toast('Ces ingrédients sont déjà dans la liste de courses.');
+}
+// mémo à coller dans la liste ou le mémo du drive : une ligne par article (produit habituel et quantité), sans rayons
+function memoSheet(){
+  const items = shopTodo().sort((a, b) => AISLES.map(x => x[0]).indexOf(a.aisle || 'autre') - AISLES.map(x => x[0]).indexOf(b.aisle || 'autre')).map(courseInfo);
+  if (!items.length) return;
+  const style = ui.memoStyle === 'name-first' ? 'name-first' : 'qty-first';
+  openSheet('Mémo pour le drive',
+    '<p class="help">Une ligne par article, avec ton produit habituel et la quantité. Copie-la puis colle-la dans le mémo ou la liste de ton drive. Les enseignes n’acceptent pas toutes le même format : essaie sur ton compte et choisis celui qui passe.</p>' +
+    '<div class="fld"><span class="lab">Format</span>' + radios('memoStyle', [['qty-first', 'Quantité puis nom : 3 gousses Ail'], ['name-first', 'Nom puis quantité : Ail - 3 gousses']], style) + '</div>' +
+    '<pre class="memo-pre" id="memoPre" tabindex="0" aria-label="Aperçu du mémo"></pre>' +
+    '<div class="sheet-actions"><button type="button" class="btn primary" data-action="memoCopy">Copier le mémo</button><button type="button" class="btn quiet" data-action="closeSheet">Fermer</button></div>', async () => false, {memo: true});
+  memoRefresh();
+}
+function memoText(){ const f = $('#sheetForm'), st = f ? radio(f, 'memoStyle') : ''; ui.memoStyle = st === 'name-first' ? 'name-first' : 'qty-first'; return memoLines(shopTodo().sort((a, b) => AISLES.map(x => x[0]).indexOf(a.aisle || 'autre') - AISLES.map(x => x[0]).indexOf(b.aisle || 'autre')).map(courseInfo), ui.memoStyle).join('\n'); }
+function memoRefresh(){ const pre = $('#memoPre'); if (pre) pre.textContent = memoText(); }
 function shopText(){
   const todo = shopTodo(), out = ['Courses'];
-  AISLES.forEach(a => { const l = todo.filter(c => (c.aisle || 'autre') === a[0]); if (l.length) { out.push('', a[1]); l.forEach(c => out.push('- ' + c.name)); } });
+  AISLES.forEach(a => { const l = todo.filter(c => (c.aisle || 'autre') === a[0]); if (l.length) { out.push('', a[1]); l.forEach(c => { const i = courseInfo(c); out.push('- ' + i.name + (hasQty(i) ? ' : ' + qtyText(i.qty, i.unit) : '')); }); } });
   return todo.length ? out.join('\n') : '';
 }
 /* drive : l'adresse de recherche de l'enseigne (à vérifier), « {produit} » est remplacé par l'article. Réglage propre à chaque appareil. */
@@ -2488,56 +3186,93 @@ function driveSheet(){
     });
 }
 function shopSheet(c){
+  const ci = courseInfo(c);
   openSheet('Article',
-    '<label class="fld"><span>Article</span><input type="text" name="name" maxlength="60" autocomplete="off" value="' + esc(c.name) + '"></label>' +
+    '<label class="fld"><span>Article</span><input type="text" name="name" maxlength="60" autocomplete="off" value="' + esc(ci.name) + '"></label>' +
+    '<label class="fld"><span>Quantité (facultatif)</span><input type="text" name="qty" maxlength="20" autocomplete="off" placeholder="ex. 500 g, 2 gousses, 3" value="' + esc(hasQty(ci) ? qtyText(ci.qty, ci.unit) : '') + '"></label>' +
+    '<label class="fld"><span>Mon produit habituel au drive (facultatif)</span><input type="text" name="product" maxlength="100" autocomplete="off" placeholder="ex. Coquillettes Barilla 500 g" value="' + esc(c.product || '') + '"></label>' +
+    '<p class="help" style="margin:-6px 0 10px">Il sera proposé en premier à chaque commande, et la recherche du drive l’utilisera.</p>' +
     '<div class="fld"><span class="lab">Rayon</span>' + radios('aisle', AISLES.map(a => [a[0], a[1]]), c.aisle || 'autre') + '</div>' +
     '<label class="check"><input type="checkbox" name="ordered"' + (c.ordered ? ' checked' : '') + '><span>Déjà dans le panier du drive</span></label>' +
     '<div class="sheet-actions"><button type="submit" class="btn primary">Enregistrer</button><button type="button" class="btn danger" data-action="sheetDelete">Supprimer</button></div>',
     async f => {
       const name = val(f, 'name');
       if (!name) { f.elements.name.focus(); return false; }
-      return run(() => store.update('courses', c.id, {name, aisle: radio(f, 'aisle') || 'autre', ordered: f.elements.ordered.checked}));
+      const qt = val(f, 'qty'), q = qt ? parseIngredient('Z ' + qt) : {qty: 0, unit: ''};
+      if (qt && !(q.qty > 0)) { toast('Quantité non comprise : écris par exemple 500 g, 2 gousses ou 3.'); f.elements.qty.focus(); return false; }
+      return run(() => store.update('courses', c.id, {name, qty: q.qty > 0 ? q.qty : 0, unit: q.qty > 0 ? q.unit : '', product: val(f, 'product').slice(0, 100), aisle: radio(f, 'aisle') || 'autre', ordered: f.elements.ordered.checked}));
     }, {onDelete: () => deleteWithUndo('courses', c, 'Article supprimé')});
 }
-/* commande au drive : on passe les articles un par un (aucune enseigne ne permet de remplir son panier depuis une autre app) */
-let orderIds = [], orderPos = 0;
+/* commande au drive : on passe les articles un par un (aucune enseigne ne permet de remplir son panier depuis une autre app).
+   Family Play guide et note l'avancement ; c'est toujours la personne qui ajoute au panier, vérifie, choisit le créneau et paie sur le site du drive. */
+let orderIds = [], orderPos = 0, orderPrev = null;
+const openOrder = () => state.commandes.filter(o => o.status !== 'received').sort((a, b) => (b.startedAt || 0) - (a.startedAt || 0))[0] || null;
+const orderCount = () => shopActive().filter(c => c.ordered && !c.done).length;
+function driveName(){ const d = ui.drive || {}; return (DRIVES[d.kind] && DRIVES[d.kind].name) || 'Mon drive'; }
 function driveHome(){
   const d = ui.drive || {};
   if (DRIVES[d.kind]) return DRIVES[d.kind].home;
   try { return new URL(String(d.url || '').replace('{produit}', 'x')).origin + '/'; } catch(e) { return ''; }
 }
+async function orderSave(id, fields){
+  try { await (byId('commandes', id) ? store.update('commandes', id, fields) : store.set('commandes', id, fields)); return true; } catch(e) { console.warn('commande', e); return false; }
+}
 function orderStart(){
   if (!state.canWrite) return;
   const rank = k => AISLES.map(a => a[0]).indexOf(k || 'autre');
   orderIds = shopTodo().filter(c => !c.ordered).sort((a, b) => rank(a.aisle) - rank(b.aisle) || (a.createdAt || 0) - (b.createdAt || 0)).map(c => c.id);
-  orderPos = 0;
+  orderPos = 0; orderPrev = null;
   if (!orderIds.length) { toast(shopTodo().length ? 'Tout est déjà dans le panier du drive.' : 'La liste est vide.'); return; }
+  const o = openOrder();
+  if (!o || o.status === 'paid') orderSave('o' + Date.now().toString(36), {status: 'cart', startedAt: Date.now(), by: meOf(), drive: driveName().slice(0, 40), count: 0});
   orderSheet();
 }
 function orderSheet(){
   // les articles déjà traités ou disparus (supprimés, pris par quelqu'un d'autre) sont sautés
   while (orderPos < orderIds.length) { const c = byId('courses', orderIds[orderPos]); if (c && !c.archived && !c.done && !c.ordered) break; orderPos++; }
+  const prev = orderPrev && byId('courses', orderPrev);
+  if (!prev || prev.ordered || prev.done || prev.archived) orderPrev = null;
+  const ask = orderPrev ? '<div class="order-ask" role="group" aria-label="Article précédent"><p style="margin:0 0 8px"><b>' + esc(courseInfo(prev).name) + '</b> : tu l’as mis dans le panier du drive ?</p>' +
+    '<div class="row"><button type="button" class="btn primary" data-action="orderPrevYes">Oui, c’est fait</button><button type="button" class="btn" data-action="orderPrevNo">Pas trouvé : plus tard</button></div></div>' : '';
   if (orderPos >= orderIds.length) {
-    const home = driveHome(), n = shopActive().filter(c => c.ordered && !c.done).length;
+    const home = driveHome(), n = orderCount();
     openSheet('Commande prête',
-      '<p class="big" style="margin:0 0 6px">' + n + ' article' + (n > 1 ? 's' : '') + ' dans le panier du drive.</p>' +
-      '<p class="help">Il ne reste qu’à ouvrir ton drive, vérifier le panier, choisir le créneau de retrait ou de livraison et payer. Les articles restent dans la liste jusqu’à ce que tu les coches à la réception.</p>' +
-      '<div class="sheet-actions">' + (home ? '<button type="button" class="btn primary" data-action="orderOpen">Ouvrir mon drive</button>' : '') + '<button type="button" class="btn" data-action="closeSheet">Fermer</button></div>', async () => false);
+      ask + '<p class="big" style="margin:0 0 6px">' + n + ' article' + (n > 1 ? 's' : '') + ' dans le panier du drive.</p>' +
+      '<p class="help">Il ne reste qu’à ouvrir ton drive, vérifier le panier, choisir le créneau de retrait ou de livraison et payer. Quand c’est payé, dis-le ici : toute la famille voit où en est la commande.</p>' +
+      '<div class="sheet-actions">' + (home ? '<button type="button" class="btn primary" data-action="orderOpen">Ouvrir mon drive</button>' : '') +
+      (n ? '<button type="button" class="btn" data-action="orderPaid">J’ai payé la commande</button>' : '') + '<button type="button" class="btn quiet" data-action="closeSheet">Fermer</button></div>', async () => false);
     return;
   }
-  const c = byId('courses', orderIds[orderPos]), a = (AISLES.filter(x => x[0] === (c.aisle || 'autre'))[0] || ['', 'Autres'])[1];
+  const c = byId('courses', orderIds[orderPos]), ci = courseInfo(c), a = (AISLES.filter(x => x[0] === (c.aisle || 'autre'))[0] || ['', 'Autres'])[1];
   openSheet('Commande au drive',
+    ask +
     '<p class="help" style="margin:0">Article ' + (orderPos + 1) + ' sur ' + orderIds.length + ' · ' + esc(a) + '</p>' +
     '<div class="prog" role="progressbar" aria-label="Commande au drive" aria-valuemin="0" aria-valuemax="' + orderIds.length + '" aria-valuenow="' + orderPos + '"><b style="width:' + Math.round(orderPos / orderIds.length * 100) + '%"></b></div>' +
-    '<p class="order-name">' + esc(c.name) + '</p>' +
+    '<p class="order-name">' + esc(ci.name) + '</p>' +
+    (hasQty(ci) ? '<p class="order-qty">À prendre : ' + esc(qtyText(ci.qty, ci.unit)) + '</p><p class="help" style="margin:-2px 0 8px">Choisis au drive le conditionnement le plus proche de cette quantité.</p>' : '') +
+    '<label class="fld"><span>Mon produit habituel (retenu pour les prochaines fois)</span><input type="text" name="product" maxlength="100" autocomplete="off" placeholder="ex. ' + esc(ci.name) + ' de ma marque" value="' + esc(c.product || '') + '"></label>' +
     '<div class="late-opts">' +
-    '<button type="button" class="btn" data-action="orderSearch" data-id="' + esc(c.id) + '">' + ico('search', 16) + ' ' + (driveUrl() ? 'Chercher sur mon drive' : 'Choisir mon drive') + '</button>' +
+    '<button type="button" class="btn primary" data-action="orderSearch" data-id="' + esc(c.id) + '">' + ico('search', 16) + ' ' + (driveUrl() ? 'Chercher sur mon drive' : 'Choisir mon drive') + '</button>' +
     '<button type="button" class="btn" data-action="orderCopy" data-id="' + esc(c.id) + '">Copier le nom (pour l’app du drive)</button>' +
-    '<button type="button" class="btn primary" data-action="orderDone" data-id="' + esc(c.id) + '">Je l’ai mis dans le panier du drive</button>' +
+    '<button type="button" class="btn" data-action="orderDone" data-id="' + esc(c.id) + '">Je l’ai mis dans le panier du drive</button>' +
     '<button type="button" class="btn quiet" data-action="orderSkip">Passer cet article</button>' +
-    '<button type="button" class="btn quiet" data-action="closeSheet">Arrêter pour l’instant</button></div>', async () => false);
+    '<button type="button" class="btn quiet" data-action="closeSheet">Arrêter pour l’instant</button></div>' +
+    '<p class="help" style="margin:10px 0 0">Aucune enseigne ne laisse une autre application remplir son panier : Family Play te présente les articles un par un, tu les ajoutes toi-même sur le site du drive. Aucun identifiant du drive n’est demandé.</p>', async () => false);
+}
+// carte « commande au drive » en haut de la liste : où en est la commande, pour toute la famille
+function orderCard(){
+  const o = openOrder();
+  if (!o) return '';
+  const n = orderCount(), when = t => t ? fmtShort.format(new Date(t)) : '';
+  const by = o.by && pname(o.by) ? ' (lancée par ' + esc(pname(o.by)) + ')' : '';
+  if (o.status === 'paid') return '<section class="card order-card"><header class="card-h">' + ico('cart', 20) + '<h2>Commande payée</h2></header><p style="margin:0 0 6px"><b>' + (o.count || n) + ' article' + ((o.count || n) > 1 ? 's' : '') + '</b> · payée le ' + esc(when(o.paidAt)) + '. Il reste à la récupérer ou à se la faire livrer.</p>' +
+    '<button type="button" class="btn small primary" data-action="orderReceived"' + (state.canWrite ? '' : ' disabled') + '>Tout est reçu</button></section>';
+  return '<section class="card order-card"><header class="card-h">' + ico('cart', 20) + '<h2>Commande au drive en cours</h2></header><p style="margin:0 0 6px">' + (n ? '<b>' + n + ' article' + (n > 1 ? 's' : '') + '</b> dans le panier du drive' : 'Aucun article dans le panier du drive pour l’instant') + esc(by) + '.</p>' +
+    '<div class="late-opts">' + (n ? '<button type="button" class="btn small primary" data-action="orderPaid"' + (state.canWrite ? '' : ' disabled') + '>J’ai payé la commande</button>' : '') +
+    '<button type="button" class="btn small quiet" data-action="orderClose"' + (state.canWrite ? '' : ' disabled') + '>Fermer le suivi</button></div></section>';
 }
 
+const shopName = c => { const i = courseInfo(c); return esc(i.name) + (hasQty(i) ? '<span class="shop-qty">' + esc(qtyText(i.qty, i.unit)) + '</span>' : ''); };
 function renderShop(){
   const form = $('#shopForm');
   if (!form) return;
@@ -2551,12 +3286,13 @@ function renderShop(){
   $('#shopTools').innerHTML =
     '<button type="button" class="btn small primary" data-action="shopOrder"' + (todo.length && state.canWrite ? '' : ' disabled') + '>' + ico('cart', 16) + ' Commander au drive' + (todo.filter(c => !c.ordered).length ? ' (' + todo.filter(c => !c.ordered).length + ')' : '') + '</button>' +
     '<button type="button" class="btn small" data-action="shopCopy"' + (todo.length ? '' : ' disabled') + '>Copier la liste</button>' +
+    '<button type="button" class="btn small" data-action="shopMemo"' + (todo.length ? '' : ' disabled') + '>Mémo pour le drive</button>' +
     (navigator.share ? '<button type="button" class="btn small" data-action="shopShare"' + (todo.length ? '' : ' disabled') + '>Partager</button>' : '') +
     '<button type="button" class="btn small" data-action="shopDriveSetup">' + ico('cart', 16) + ' ' + esc(dUrl ? 'Mon drive : ' + ((ui.drive && DRIVES[ui.drive.kind] && DRIVES[ui.drive.kind].name) || 'autre') : 'Choisir mon drive') + '</button>';
   const row = c => '<li class="shop-row' + (c.done ? ' done' : '') + '"><button type="button" class="chk" data-action="shopToggle" data-id="' + esc(c.id) + '" aria-label="' + (c.done ? 'Remettre dans la liste : ' : 'Pris : ') + esc(c.name) + '">' + statusRing(c.done ? 'done' : 'todo') + '</button>' +
-    '<button type="button" class="nm" data-action="shopEdit" data-id="' + esc(c.id) + '">' + esc(c.name) + (c.ordered && !c.done ? '<span class="shop-ord">Dans le panier du drive</span>' : '') + '</button>' +
+    '<button type="button" class="nm" data-action="shopEdit" data-id="' + esc(c.id) + '">' + shopName(c) + (c.product ? '<span class="shop-prod">' + esc(c.product) + '</span>' : '') + (c.ordered && !c.done ? '<span class="shop-ord">Dans le panier du drive</span>' : '') + '</button>' +
     (c.done ? '' : '<button type="button" class="icon-btn" data-action="shopDrive" data-id="' + esc(c.id) + '" aria-label="Chercher ' + esc(c.name) + ' sur le drive" title="Chercher sur le drive">' + ico('search', 20) + '</button>') + '</li>';
-  let h = '';
+  let h = orderCard();
   AISLES.forEach(a => {
     const l = todo.filter(c => (c.aisle || 'autre') === a[0]).sort((x, y) => (x.createdAt || 0) - (y.createdAt || 0));
     if (l.length) h += '<section class="card"><p class="shop-aisle" style="margin-top:0">' + esc(a[1]) + '</p><ul class="shop-list">' + l.map(row).join('') + '</ul></section>';
@@ -2734,7 +3470,7 @@ function recipeRefresh(){
   $('#recipeIng').innerHTML = all.filter(x => !x.pantry).map(x => '<li>' + recipeIngLine(x) + '</li>').join('') +
     (all.some(x => x.pantry) ? '<li class="muted">Au placard : ' + all.filter(x => x.pantry).map(x => esc(x.name.charAt(0).toLowerCase() + x.name.slice(1))).join(', ') + '</li>' : '');
   const date = f.elements.date.value, slot = radio(f, 'slot'), m = byId('repas', mealId(date, slot));
-  $('#recipeWarn').textContent = m && m.recipe !== r.id ? 'Remplacera : « ' + m.name + ' ».' : '';
+  $('#recipeWarn').textContent = [m && m.recipe !== r.id ? 'Remplacera : « ' + m.name + ' ».' : '', repeatMsg(r.name, r.id, date, slot)].filter(Boolean).join(' ');
 }
 
 /* ===== repas de la semaine (collection « repas » : un document par jour et par moment, id = date_midi ou date_soir) ===== */
@@ -2743,28 +3479,94 @@ const SLOTS = [['midi', 'Midi'], ['soir', 'Soir']];
 const MEAL_IDEAS = ['Pâtes', 'Soupe et pain', 'Omelette et salade', 'Pizza maison', 'Riz et légumes', 'Poisson et légumes', 'Crêpes', 'Salade composée'];
 let mealWeek = null, mealsScroll = true;
 const mealId = (date, slot) => date + '_' + slot;
+const favIndex = name => state.settings.favs.findIndex(f => plain(f.name) === plain(name));
+// enregistre la liste des plats favoris de la famille (réglages partagés)
+function saveFavs(favs){
+  const st = state.settings;
+  return run(() => store.saveSettings({names: {a: st.names.a, b: st.names.b, c: st.names.c}, daughterOn: st.daughterOn, goal: st.goal, collReward: st.collReward,
+    avatars: {a: st.avatars.a, b: st.avatars.b, c: st.avatars.c}, members: st.members, validation: st.validation, favs, avcol: st.avcol, avAnim: st.avAnim}));
+}
+// avertissement doux : le même plat est déjà prévu tout près (jamais bloquant)
+function repeatMsg(name, recipe, date, slot){
+  const m = repeatNear(state.repas, name, recipe, date, slot);
+  if (!m) return '';
+  const lab = (SLOTS.filter(x => x[0] === m.slot)[0] || ['', ''])[1].toLowerCase();
+  return 'Ce plat est déjà au menu ' + (m.date === date ? 'le même jour' : 'le ' + fmtDayLong.format(parseYmd(m.date))) + ' (' + lab + '). Tu peux le garder, c’est juste un petit rappel.';
+}
 const mealsShown = () => ui.mealSlots === 'midi' ? ['midi'] : ui.mealSlots === 'soir' ? ['soir'] : ['midi', 'soir'];
 function mealItems(txt){ return Array.from(new Set(String(txt || '').split(/[,;\n]+/).map(x => x.trim().replace(/\s+/g, ' ').slice(0, 60)).filter(Boolean))).slice(0, 20); }
 function mealIdeas(){
   const seen = {}, hist = state.repas.filter(m => m.name).sort((a, b) => (b.at || 0) - (a.at || 0));
   hist.forEach(m => { const k = plain(m.name); seen[k] = seen[k] || {name: m.name, items: m.items || [], n: 0}; seen[k].n++; });
-  const known = Object.keys(seen).map(k => seen[k]).sort((a, b) => b.n - a.n).slice(0, 8);
-  const have = known.map(k => plain(k.name));
-  return known.concat(MEAL_IDEAS.filter(n => have.indexOf(plain(n)) < 0).map(n => ({name: n, items: []}))).slice(0, 10);
+  const favs = state.settings.favs.slice(0, 6).map(f => ({name: f.name, items: f.items || [], fav: true}));
+  const favKeys = favs.map(f => plain(f.name));
+  const known = Object.keys(seen).map(k => seen[k]).filter(k => favKeys.indexOf(plain(k.name)) < 0).sort((a, b) => b.n - a.n).slice(0, 8);
+  const have = known.map(k => plain(k.name)).concat(favKeys);
+  return favs.concat(known, MEAL_IDEAS.filter(n => have.indexOf(plain(n)) < 0).map(n => ({name: n, items: []}))).slice(0, 12);
 }
 function mealSheet(date, slot){
   const m = byId('repas', mealId(date, slot)), label = (SLOTS.filter(x => x[0] === slot)[0] || ['', ''])[1].toLowerCase();
   openSheet((m ? 'Modifier le repas' : 'Repas') + ' · ' + label + ' · ' + fmtShort.format(parseYmd(date)),
     '<label class="fld"><span>Au menu</span><input type="text" name="name" maxlength="80" autocomplete="off" placeholder="ex. Gratin de pâtes" value="' + esc(m ? m.name : '') + '"></label>' +
     '<label class="fld"><span>Ingrédients à acheter (facultatif, séparés par des virgules)</span><input type="text" name="items" maxlength="400" autocomplete="off" placeholder="pâtes, crème, lardons" value="' + esc(m && m.items ? m.items.join(', ') : '') + '"></label>' +
+    '<p class="help" id="mealWarn" aria-live="polite" style="margin:-4px 0 8px"></p>' +
+    '<label class="check"><input type="checkbox" name="fav"' + (m && favIndex(m.name) >= 0 ? ' checked' : '') + '><span>★ Plat favori de la famille (proposé en premier)</span></label>' +
     '<p style="margin:0 0 12px"><button type="button" class="btn small" data-action="recipeList" data-date="' + date + '" data-slot="' + slot + '">' + ico('book', 16) + ' Parcourir les recettes</button></p>' +
-    '<p class="help" style="margin:0 0 4px">Idées :</p><div class="shop-sug" style="margin:0 0 12px">' + mealIdeas().map(i => '<button type="button" class="chip" data-action="mealIdea" data-t="' + esc(i.name) + '" data-i="' + esc(i.items.join(', ')) + '">' + esc(i.name) + '</button>').join('') + '</div>' +
+    '<p class="help" style="margin:0 0 4px">Idées :</p><div class="shop-sug" style="margin:0 0 12px">' + mealIdeas().map(i => '<button type="button" class="chip" data-action="mealIdea" data-t="' + esc(i.name) + '" data-i="' + esc(i.items.join(', ')) + '">' + (i.fav ? '★ ' : '') + esc(i.name) + '</button>').join('') + '</div>' +
     '<div class="sheet-actions"><button type="submit" class="btn primary">Enregistrer</button>' + (m ? '<button type="button" class="btn danger" data-action="sheetDelete">Retirer</button>' : '') + '</div>',
     async f => {
       const name = val(f, 'name').slice(0, 80);
       if (!name) { f.elements.name.focus(); return false; }
-      return run(() => store.set('repas', mealId(date, slot), Object.assign({date, slot, name, items: mealItems(val(f, 'items')), by: meOf(), at: Date.now()}, m && m.recipe && recipeById(m.recipe) && recipeById(m.recipe).name === name ? {recipe: m.recipe, pers: m.pers} : {})));
-    }, m ? {onDelete: () => deleteWithUndo('repas', m, 'Repas retiré')} : {});
+      const items = mealItems(val(f, 'items')), rec = m && m.recipe && recipeById(m.recipe) && recipeById(m.recipe).name === name ? {recipe: m.recipe, pers: m.pers} : {};
+      const ok = await run(() => store.set('repas', mealId(date, slot), Object.assign({date, slot, name, items, by: meOf(), at: Date.now()}, rec)));
+      // favori : coché = ajouté (ou mis à jour), décoché = retiré, rien d'autre ne change
+      const want = f.elements.fav.checked, fi = favIndex(name), oldFi = m ? favIndex(m.name) : -1;
+      if (ok && state.canWrite) {
+        let favs = state.settings.favs.slice();
+        if (want) { const o = Object.assign({name, items: items.slice(0, 20)}, rec.recipe ? {recipe: rec.recipe} : {}); if (fi >= 0) favs[fi] = o; else if (favs.length < 20) favs.push(o); else toast('20 plats favoris au plus : retires-en un avant d’en ajouter.'); }
+        else if (oldFi >= 0 && oldFi === fi) favs.splice(fi, 1);
+        if (JSON.stringify(favs) !== JSON.stringify(state.settings.favs)) await saveFavs(favs);
+      }
+      return ok;
+    }, Object.assign({meal: {date, slot}}, m ? {onDelete: () => deleteWithUndo('repas', m, 'Repas retiré')} : {}));
+  mealRefresh();
+}
+function mealRefresh(){
+  const f = $('#sheetForm');
+  if (!f || !sheet || !sheet.meal || !f.elements.name) return;
+  const w = $('#mealWarn'); if (w) w.textContent = repeatMsg(f.elements.name.value, '', sheet.meal.date, sheet.meal.slot);
+}
+const weekMeals = wk => state.repas.filter(m => m.date && dayNum(m.date) >= dayNum(wk) && dayNum(m.date) < dayNum(wk) + 7);
+// choisir une semaine passée et recopier ses repas sur la semaine affichée (les cases déjà remplies restent telles quelles, sauf si on le demande)
+function copyWeekSheet(){
+  const dst = mealWeek || curWeek(), srcs = [];
+  for (let k = 1; k <= 12; k++) { const w = weekShift(dst, -7 * k), n = weekMeals(w).length; if (n) srcs.push([w, weekLabel(w) + ' · ' + n + ' repas']); }
+  if (!srcs.length) { openSheet('Copier une semaine', '<p class="help">Aucune semaine précédente n’a de repas à copier. Remplis une semaine, puis tu pourras la recopier ici en un geste.</p><div class="sheet-actions"><button type="button" class="btn" data-action="closeSheet">Fermer</button></div>', async () => false); return; }
+  openSheet('Copier une semaine',
+    '<p class="help">Les repas de la semaine choisie arrivent sur <b>' + esc(weekLabel(dst)) + '</b>, jour pour jour.</p>' +
+    '<div class="fld"><span class="lab">Semaine à copier</span>' + radios('src', srcs, srcs[0][0]) + '</div>' +
+    '<label class="check"><input type="checkbox" name="over"><span>Remplacer aussi les repas déjà prévus cette semaine</span></label>' +
+    '<div class="sheet-actions"><button type="submit" class="btn primary">Copier</button></div>',
+    async f => {
+      const src = radio(f, 'src'); if (!src) return false;
+      const plan = copyPlan(state.repas, weekMeals(dst), src, dst, f.elements.over.checked);
+      if (!plan.add.length) { toast(plan.skipped ? 'Rien à copier : les cases sont déjà remplies.' : 'Cette semaine est vide.'); return false; }
+      const ok = await run(async () => { for (const o of plan.add) await store.set('repas', mealId(o.date, o.slot), Object.assign({}, o, {by: meOf(), at: Date.now()})); });
+      if (ok) { sfx('pop'); toast(plan.add.length + ' repas copié' + (plan.add.length > 1 ? 's' : '') + (plan.skipped ? ' · ' + plan.skipped + ' case' + (plan.skipped > 1 ? 's' : '') + ' déjà remplie' + (plan.skipped > 1 ? 's gardées' : ' gardée') : '') + '.'); }
+      return ok;
+    });
+}
+const recipeSent = {};
+// envoie les ingrédients de repas vers la liste de courses, une seule fois par repas tant qu'ils y sont encore (le repas garde l'heure d'envoi, `shopAt`)
+async function shopMeals(list){
+  const withItems = list.filter(m => m.items && m.items.length);
+  if (!withItems.length) { toast('Aucun ingrédient prévu pour ces repas.'); return; }
+  const inList = m => !!m.shopAt && m.items.some(i => shopActive().some(c => ingKey(courseInfo(c).name) === ingKey(parseIngredient(i).name)));
+  const fresh = withItems.filter(m => !inList(m));
+  if (!fresh.length) { toast(withItems.length > 1 ? 'Les ingrédients de ces repas sont déjà dans la liste de courses.' : 'Les ingrédients de ce repas sont déjà dans la liste de courses.'); return; }
+  const r = await shopAdd([].concat.apply([], fresh.map(m => m.items)));
+  try { await Promise.all(fresh.map(m => store.update('repas', m.id, {shopAt: Date.now()}))); } catch(e) { console.warn('shopAt', e); }
+  shopAddToast(r);
 }
 function renderMeals(){
   if (!mealWeek) mealWeek = curWeek();
@@ -2773,7 +3575,9 @@ function renderMeals(){
     '<div class="cal-bar" style="margin:0 0 8px"><button type="button" class="btn small" data-action="mealPrev" aria-label="Semaine précédente">‹</button>' +
     '<b style="flex:1;text-align:center;line-height:1.25">' + esc(weekLabel(mealWeek)) + (mealWeek === curWeek() ? '<br><span class="muted" style="font-weight:600">cette semaine</span>' : '') + '</b>' +
     '<button type="button" class="btn small" data-action="mealNext" aria-label="Semaine suivante">›</button></div>' +
-    '<p style="margin:0 0 10px"><button type="button" class="btn small" data-action="recipeList">' + ico('book', 16) + ' Idées de recettes</button></p>' +
+    '<div class="late-opts" style="margin:0 0 10px"><button type="button" class="btn small" data-action="recipeList">' + ico('book', 16) + ' Idées de recettes</button>' +
+    '<button type="button" class="btn small" data-action="mealCopy"' + (state.canWrite ? '' : ' disabled') + '>Copier une semaine</button>' +
+    '<button type="button" class="btn small" data-action="mealWeekShop"' + (state.canWrite && weekMeals(mealWeek).some(m => m.items && m.items.length) ? '' : ' disabled') + '>' + ico('cart', 16) + ' Ingrédients de la semaine</button></div>' +
     '<div class="bar-row" role="group" aria-label="Moments affichés">' + [['both', 'Midi et soir'], ['midi', 'Midi'], ['soir', 'Soir']].map(o => '<button type="button" class="chip" data-action="mealSlots" data-s="' + o[0] + '" aria-pressed="' + ((ui.mealSlots || 'both') === o[0]) + '">' + o[1] + '</button>').join('') + '</div></section>';
   for (let i = 0; i < 7; i++) {
     const d = ymd(addDays(start, i));
@@ -2808,13 +3612,16 @@ function weekRow(w){
 }
 function renderHistory(){
   const weeks = state.weeks.slice().sort((a, b) => a.id < b.id ? 1 : -1);
-  const recent = state.points.slice().sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 12);
+  const recent = keptPoints().sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 12);
+  const cancelled = state.points.filter(isCancelled).sort((a, b) => (b.cancelledAt || 0) - (a.cancelledAt || 0)).slice(0, 12);
   let h = '<section class="card"><header class="card-h">' + IC.trophy(20) + '<h2>Semaines passées</h2></header>' +
     (weeks.length ? '<ul class="list">' + weeks.slice(0, histAll ? 99 : 6).map(weekRow).join('') + '</ul>' + (weeks.length > 6 ? '<button type="button" class="link" data-action="histToggle">' + (histAll ? 'Voir moins' : 'Voir tout (' + weeks.length + ')') + '</button>' : '')
       : '<p class="muted">L’historique se remplit à la fin de chaque semaine.</p>') + '</section>';
   h += '<section class="card"><header class="card-h">' + IC.star(20) + '<h2>Dernières réussites</h2></header>' +
     (recent.length ? '<ul class="list">' + recent.map(p => '<li class="feed" style="--pc:' + COLORS[p.who] + '">' + avatar(p.who, 44) + '<span class="feed-t"><b>' + esc(p.title || 'Tâche') + '</b><span class="muted">' + esc(pname(p.who)) + (p.day ? ', ' + esc(relDate(p.day)) : '') + '</span></span><span class="pill pts">' + IC.star(12) + '+' + (Number(p.pts) || 0) + '</span></li>').join('') + '</ul>'
       : '<p class="muted">Aucune tâche terminée pour l’instant.</p>') + '</section>';
+  if (cancelled.length) h += '<section class="card"><header class="card-h">' + IC.check(20) + '<h2>Points annulés</h2></header><p class="help" style="margin:0 0 8px">Gardés ici pour mémoire : les points ne comptent plus dans les scores.</p>' +
+    '<ul class="list">' + cancelled.map(p => '<li class="feed cancelled" style="--pc:' + COLORS[p.who] + '">' + avatar(p.who, 44) + '<span class="feed-t"><b>' + esc(p.title || 'Tâche') + '</b><span class="muted">' + esc(pname(p.who)) + ' · ' + (Number(p.pts) || 0) + ' pt' + ((Number(p.pts) || 0) > 1 ? 's' : '') + ' · ' + (p.cancelReason === 'declined' ? 'pas cette fois' : 'tâche supprimée') + (p.cancelledAt ? ' · ' + esc(fmtDM.format(new Date(p.cancelledAt))) : '') + '</span></span></li>').join('') + '</ul></section>';
   const spins = visibleSpins().sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 6);
   if (spins.length) h += '<section class="card"><header class="card-h">' + IC.ticket(20) + '<h2>Résultats de la roulette</h2></header>' + spins.map(s => bcard(prizeCardData(s))).join('') + '</section>';
   $('#historybody').innerHTML = h;
@@ -2841,6 +3648,10 @@ document.addEventListener('click', ev => {
     case 'addMemberRow': addMemberRow(); break;
     case 'notifOn': push.enable().then(refreshNotifBox); break;
     case 'notifOff': push.disable().then(refreshNotifBox); break;
+    case 'ptConfirm': { const p = byId('points', id); if (p && p.status === 'pending' && state.canWrite) confirmPoints([p]); break; }
+    case 'ptAdjust': { const p = byId('points', id); if (p && p.status === 'pending' && state.canWrite) adjustSheet(p); break; }
+    case 'ptDecline': { const p = byId('points', id); if (p && p.status === 'pending' && state.canWrite) declineSheet(p); break; }
+    case 'ptAll': { const l = waitingPoints(); if (l.length && state.canWrite && isParent(meOf())) confirmPoints(l); break; }
     case 'lateAsk': { const t = byId('tasks', id); if (t && t.status !== 'done' && state.canWrite) lateSheet(t); break; }
     case 'lateDone': { const t = byId('tasks', id); closeSheet(); if (t) { const o = ownersOf(t).filter(x => activePeople().indexOf(x) >= 0); askWho(t, o.length ? o : [meOf()]); } break; }
     case 'lateSnooze': { const t = byId('tasks', id); if (t) snoozeSheet(t); break; }
@@ -2863,7 +3674,9 @@ document.addEventListener('click', ev => {
     case 'calToday': cal.anchor = new Date(); cal.sel = todayStr(); renderCal(); break;
     case 'selDay': cal.sel = el.dataset.date; renderCal(); break;
     case 'newEvent': if (state.canWrite) eventSheet(null, cal.sel); break;
-    case 'editEvent': { const e = byId('events', id); if (e && state.canWrite) eventSheet(e); break; }
+    case 'editEvent': { const e = byId('events', id); if (e && state.canWrite) { if (e.rec) scopeSheet(e, el.dataset.occ || e.date); else eventSheet(e); } break; }
+    case 'scope': { const e = byId('events', id); if (e && state.canWrite) { closeSheet(); if (el.dataset.s === 'one') eventSheet(e, null, el.dataset.occ); else eventSheet(e); } break; }
+    case 'delScope': { const e = byId('events', id); if (e && state.canWrite) { closeSheet(); deleteOccurrences(e, el.dataset.occ, el.dataset.s); } break; }
     case 'showPast': cal.showPast = !cal.showPast; renderCal(); break;
     case 'popClose': $('#pop').hidden = true; break;
     case 'celebrate': celebrateChampion(curWeek()); break;
@@ -2887,29 +3700,65 @@ document.addEventListener('click', ev => {
     case 'soundTest': { const k = Object.keys(SFX).filter(x => ['done', 'joker', 'big', 'yay', 'win', 'boing'].indexOf(x) >= 0); soundDemo = (soundDemo + 1) % k.length; sfx(k[soundDemo], true); break; }
     case 'shopToggle': { const c = byId('courses', id); if (c && state.canWrite) { const done = !c.done; run(() => store.update('courses', id, done ? {done: true, doneAt: Date.now(), doneBy: meOf()} : {done: false})).then(ok => { if (ok && done) sfx('pop'); }); } break; }
     case 'shopEdit': { const c = byId('courses', id); if (c && state.canWrite) shopSheet(c); break; }
-    case 'shopSug': { const c = byId('courses', id); if (c) shopAdd(c.name); break; }
+    case 'shopSug': { const c = byId('courses', id); if (c) shopAdd(courseInfo(c).name); break; }
     case 'shopClear': { const d = shopActive().filter(c => c.done); if (d.length && state.canWrite) run(async () => { for (const c of d) await store.update('courses', c.id, {archived: true, ordered: false}); }).then(ok => { if (ok) { sfx('yay'); toast('Panier vidé.'); } }); break; }
     case 'shopCopy': { const t = shopText(); if (t && navigator.clipboard) navigator.clipboard.writeText(t).then(() => toast('Liste copiée.'), () => toast('Copie impossible.')); else if (t) toast('Copie impossible sur cet appareil.'); break; }
     case 'shopShare': { const t = shopText(); if (t && navigator.share) navigator.share({title: 'Courses', text: t}).catch(() => {}); break; }
     case 'shopDriveSetup': driveSheet(); break;
+    case 'shopMemo': memoSheet(); break;
+    case 'photoRemove': { const w = el.dataset.who; if (w && state.canWrite && photoOf(w)) run(() => store.remove('photos', w)).then(ok => { if (ok) { toast('Photo retirée.'); const f = $('#sheetForm'), r = f && f.querySelector('.avpick[data-who="' + w + '"] input[value="photo"]'); if (r) { r.disabled = true; if (r.checked) { r.checked = false; const fb = f.querySelector('.avpick[data-who="' + w + '"] input[value="fox"]'); if (fb) fb.checked = true; } } renderAll(); } }); break; }
+    case 'memoCopy': { const t = memoText(); savePrefs(); if (t && navigator.clipboard) navigator.clipboard.writeText(t).then(() => toast('Mémo copié : colle-le dans ton drive.'), () => toast('Copie impossible.')); else toast('Copie impossible sur cet appareil.'); break; }
     case 'shopOrder': orderStart(); break;
-    case 'orderSearch': { const c = byId('courses', id); if (!c) break; if (!driveUrl()) { driveSheet(); break; } const link = safeDriveLink(driveUrl(), c.name); if (link) window.open(link, '_blank', 'noopener'); else toast('Adresse du drive invalide : corrige-la dans « Mon drive ».'); break; }
-    case 'orderCopy': { const c = byId('courses', id); if (c && navigator.clipboard) navigator.clipboard.writeText(c.name).then(() => toast('« ' + c.name + ' » copié : colle-le dans la recherche du drive.'), () => toast('Copie impossible.')); else toast('Copie impossible sur cet appareil.'); break; }
-    case 'orderDone': { const c = byId('courses', id); if (!c) break; run(() => store.update('courses', id, {ordered: true, orderedAt: Date.now()})).then(ok => { if (ok) { sfx('pop'); orderPos++; orderSheet(); } }); break; }
+    case 'orderSearch': {
+      const c = byId('courses', id); if (!c) break;
+      if (!driveUrl()) { driveSheet(); break; }
+      const f = $('#sheetForm'), typed = f && f.elements.product ? f.elements.product.value.trim().slice(0, 100) : (c.product || '');
+      const link = safeDriveLink(driveUrl(), typed || usualSearch(c));
+      if (!link) { toast('Adresse du drive invalide : corrige-la dans « Mon drive ».'); break; }
+      if (typed !== (c.product || '')) store.update('courses', id, {product: typed}).catch(() => {});
+      window.open(link, '_blank', 'noopener');
+      // au retour dans l'application, l'article suivant est déjà là ; celui-ci attend un « oui » ou un « pas trouvé »
+      orderPrev = c.id; orderPos++; orderSheet(); break;
+    }
+    case 'orderCopy': { const c = byId('courses', id), f = $('#sheetForm'), t = c ? ((f && f.elements.product && f.elements.product.value.trim()) || usualSearch(c)) : ''; if (t && navigator.clipboard) navigator.clipboard.writeText(t).then(() => toast('« ' + t + ' » copié : colle-le dans la recherche du drive.'), () => toast('Copie impossible.')); else if (t) toast('Copie impossible sur cet appareil.'); break; }
+    case 'orderDone': { const c = byId('courses', id); if (!c) break; const f = $('#sheetForm'), typed = f && f.elements.product ? f.elements.product.value.trim().slice(0, 100) : (c.product || ''); run(() => store.update('courses', id, {ordered: true, orderedAt: Date.now(), product: typed})).then(ok => { if (ok) { sfx('pop'); orderPos++; orderSheet(); } }); break; }
     case 'orderSkip': orderPos++; orderSheet(); break;
+    case 'orderPrevYes': { const c = byId('courses', orderPrev); if (!c) { orderPrev = null; orderSheet(); break; } run(() => store.update('courses', c.id, {ordered: true, orderedAt: Date.now()})).then(ok => { if (ok) { sfx('pop'); orderPrev = null; orderSheet(); } }); break; }
+    case 'orderPrevNo': { if (orderPrev && orderIds.indexOf(orderPrev, orderPos) < 0) orderIds.push(orderPrev); orderPrev = null; orderSheet(); break; }
+    case 'orderPaid': {
+      const o = openOrder(), n = orderCount(); if (!n || !state.canWrite) break;
+      closeSheet();
+      (o ? orderSave(o.id, {status: 'paid', paidAt: Date.now(), count: n}) : orderSave('o' + Date.now().toString(36), {status: 'paid', startedAt: Date.now(), paidAt: Date.now(), by: meOf(), drive: driveName().slice(0, 40), count: n})).then(ok => { if (ok) { sfx('yay'); toast('Commande payée, bravo ! Quand tout est arrivé, touche « Tout est reçu ».'); } else toast('Suivi de commande indisponible pour l’instant : tes articles restent dans la liste.'); });
+      break;
+    }
+    case 'orderReceived': {
+      const o = openOrder(); if (!o || !state.canWrite) break;
+      const its = shopActive().filter(c => c.ordered && !c.done);
+      run(async () => { for (const c of its) await store.update('courses', c.id, {done: true, doneAt: Date.now(), doneBy: meOf()}); await orderSave(o.id, {status: 'received', receivedAt: Date.now()}); }).then(ok => { if (ok) { sfx('yay'); toast('Tout est rangé dans « Dans le panier ». Bon appétit !'); } });
+      break;
+    }
+    case 'orderClose': { const o = openOrder(); if (o && state.canWrite) orderSave(o.id, {status: 'received', receivedAt: Date.now()}); break; }
     case 'orderOpen': { const h = driveHome(); if (h) window.open(h, '_blank', 'noopener'); break; }
     case 'shopDrive': { const c = byId('courses', id); if (!c) break; if (!driveUrl()) { driveSheet(); break; } const link = safeDriveLink(driveUrl(), c.name); if (link) window.open(link, '_blank', 'noopener'); else toast('Adresse du drive invalide : corrige-la dans « Mon drive ».'); break; }
     case 'recipeList': recipeBrowser(validDate(el.dataset.date) && /^(midi|soir)$/.test(el.dataset.slot) ? {date: el.dataset.date, slot: el.dataset.slot} : null); break;
     case 'recipeTag': recipeFilter = el.dataset.k || ''; recipeBrowser(); break;
     case 'recipeOpen': { if (validDate(el.dataset.date) && /^(midi|soir)$/.test(el.dataset.slot)) { recipeCtx = {date: el.dataset.date, slot: el.dataset.slot}; const m = byId('repas', mealId(el.dataset.date, el.dataset.slot)); recipeSheet(id || el.dataset.id, {pers: m && m.pers, back: false}); } else recipeSheet(id || el.dataset.id); break; }
     case 'recipeBack': recipeBrowser(); break;
-    case 'recipeShop': { const r = recipeById(id), f = $('#sheetForm'); if (r && state.canWrite) shopAdd(recipeShopNames(r, f && f.elements.pers ? Number(f.elements.pers.value) || 4 : 4).join(';')).then(x => { if (x && x.added) toast(x.added + ' ingrédient' + (x.added > 1 ? 's ajoutés' : ' ajouté') + ' à la liste de courses' + (x.dup ? ' (' + x.dup + ' déjà dans la liste)' : '') + '.'); else if (x && x.dup) toast('Ces ingrédients sont déjà dans la liste de courses.'); }); break; }
+    case 'recipeShop': {
+      const r = recipeById(id), f = $('#sheetForm'); if (!r || !state.canWrite) break;
+      const pers = f && f.elements.pers ? Number(f.elements.pers.value) || 4 : 4, items = recipeShopNames(r, pers), sig = r.id + '|' + pers;
+      // un second appui ne double pas les quantités tant que ces ingrédients sont encore dans la liste
+      if (recipeSent[sig] && items.some(i => shopActive().some(c => !c.done && ingKey(courseInfo(c).name) === ingKey(parseIngredient(i).name)))) { toast('Les ingrédients de cette recette sont déjà dans la liste de courses.'); break; }
+      recipeSent[sig] = true; shopAdd(items).then(shopAddToast); break;
+    }
+    case 'mealCopy': if (state.canWrite) copyWeekSheet(); break;
+    case 'mealWeekShop': if (state.canWrite) shopMeals(weekMeals(mealWeek || curWeek())); break;
     case 'mealPrev': mealWeek = ymd(addDays(parseYmd(mealWeek || curWeek()), -7)); renderMeals(); break;
     case 'mealNext': mealWeek = ymd(addDays(parseYmd(mealWeek || curWeek()), 7)); renderMeals(); break;
     case 'mealSlots': ui.mealSlots = el.dataset.s; savePrefs(); renderMeals(); break;
     case 'mealEdit': if (state.canWrite && validDate(el.dataset.date) && /^(midi|soir)$/.test(el.dataset.slot)) mealSheet(el.dataset.date, el.dataset.slot); break;
     case 'mealIdea': { const f = $('#sheetForm'); if (f) { f.elements.name.value = el.dataset.t || ''; if (el.dataset.i) f.elements.items.value = el.dataset.i; } break; }
-    case 'mealShop': { const m = byId('repas', id); if (m && m.items && m.items.length && state.canWrite) shopAdd(m.items.join(',')).then(r => { if (r && r.added) toast(r.added + ' ingrédient' + (r.added > 1 ? 's ajoutés' : ' ajouté') + ' à la liste de courses' + (r.dup ? ' (' + r.dup + ' déjà dans la liste)' : '') + '.'); else if (r && r.dup) toast('Ces ingrédients sont déjà dans la liste de courses.'); }); break; }
+    case 'mealShop': { const m = byId('repas', id); if (m && state.canWrite) shopMeals([m]); break; }
     case 'onboardHide': ui.onboardHidden = true; savePrefs(); renderAll(); break;
     case 'onboardInvite': if (store.backend === 'firebase' && getFamilyCode()) inviteSheet(); break;
     case 'onboardInvited': ui.onboardInvited = true; savePrefs(); closeSheet(); renderAll(); toast('Parfait : bienvenue dans la famille !'); break;
@@ -2943,15 +3792,44 @@ document.addEventListener('click', ev => {
 ['online', 'offline'].forEach(ev => window.addEventListener(ev, () => { renderChrome(); if (ev === 'online') toast('De retour en ligne.'); }));
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && sheet) closeSheet(); });
 // une liste collée (plusieurs lignes) devient plusieurs articles : un champ de texte simple supprimerait les retours à la ligne
+// toucher un avatar : clin d'œil et sourire
+document.addEventListener('click', ev => {
+  const a = ev.target && ev.target.closest && ev.target.closest('.av[data-who]');
+  if (a && !a.classList.contains('wink') && !a.closest('.avpick')) avReact(a.dataset.who, 'wink');
+});
+// photo d'un membre : réduite à 96 px (JPEG) puis gardée dans la collection « photos », visible seulement par le foyer
+async function photoPick(who, file){
+  if (!file || !/^image\//.test(file.type) || !state.canWrite) return;
+  try {
+    const bmp = await createImageBitmap(file), c = document.createElement('canvas'); c.width = c.height = 96;
+    const side = Math.min(bmp.width, bmp.height), g = c.getContext('2d');
+    g.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, 96, 96);
+    let url = c.toDataURL('image/jpeg', 0.8); if (url.length > 18000) url = c.toDataURL('image/jpeg', 0.5);
+    if (!PHOTO_RE.test(url) || url.length > 20000) { toast('Cette photo est trop lourde : essaie-en une autre.'); return; }
+    const ok = await run(() => store.set('photos', who, {img: url, at: Date.now()}));
+    if (ok) {
+      toast('Photo enregistrée : elle est visible par la famille seulement.');
+      const f = $('#sheetForm'), r = f && f.querySelector('.avpick[data-who="' + who + '"] input[value="photo"]');
+      if (r) { r.disabled = false; r.checked = true; }
+    }
+  } catch(e) { toast('Impossible de lire cette photo.'); }
+}
 document.addEventListener('paste', ev => {
   if (!ev.target || !ev.target.form || ev.target.form.id !== 'shopForm') return;
   const t = (ev.clipboardData && ev.clipboardData.getData('text')) || '';
   if (/\n/.test(t.trim())) { ev.preventDefault(); shopAdd(t); }
 });
+document.addEventListener('input', ev => { if (sheet && sheet.meal && ev.target && ev.target.name === 'name' && ev.target.form && ev.target.form.id === 'sheetForm') mealRefresh(); });
 document.addEventListener('change', ev => {
+  if (ev.target && (ev.target.name === 'palette' || ev.target.name === 'theme') && ev.target.form && ev.target.form.id === 'sheetForm' && $('#palBox')) {
+    if (ev.target.name === 'palette') ui.palette = ev.target.value === 'violet' ? '' : ev.target.value; else ui.theme = ev.target.value;
+    applyTheme(); savePrefs(); $('#palBox').innerHTML = paletteThumbs(); return;
+  }
+  if (ev.target && ev.target.dataset && ev.target.dataset.photo && ev.target.files) { photoPick(ev.target.dataset.photo, ev.target.files[0]); ev.target.value = ''; return; }
   if (ev.target && ev.target.name === 'notifcat') {  // réglage immédiat : décoché = type coupé sur cet appareil
     ui.notifMute = $$('input[name="notifcat"]').filter(i => !i.checked).map(i => i.value); savePrefs(); push.setMute(); return;
-  } if (sheet && sheet.recipe && ev.target && ev.target.form && ev.target.form.id === 'sheetForm') recipeRefresh(); });
+  } if (sheet && sheet.recipe && ev.target && ev.target.form && ev.target.form.id === 'sheetForm') recipeRefresh();
+  if (sheet && sheet.memo && ev.target && ev.target.name === 'memoStyle') { memoRefresh(); savePrefs(); } });
 document.addEventListener('submit', ev => {
   if (!ev.target) return;
   if (ev.target.id === 'gateForm') gateSubmit(ev);

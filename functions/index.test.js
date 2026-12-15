@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 
 const CODE = 'ABCD2345EFGH';
-const state = {devices: [], settings: null, sent: [], deleted: [], failToken: null, failCode: 'messaging/registration-token-not-registered', tasks: [], codes: null, recDeleted: [], events: [], logged: new Set()};
+const state = {docs: new Map(), logDeleted: [], oldLogs: [], oldDevices: [], purged: [], devices: [], settings: null, sent: [], deleted: [], failToken: null, failCode: 'messaging/registration-token-not-registered', tasks: [], codes: null, recDeleted: [], events: [], logged: new Set()};
 
 function stub(id, exports){ const f = require.resolve(id); require.cache[f] = {id: f, filename: f, loaded: true, exports}; }
 stub('firebase-admin/app', {initializeApp(){}});
@@ -13,13 +13,21 @@ stub('firebase-admin/firestore', {getFirestore: () => ({
   collection: p => ({get: async () => ({docs: state.devices.map(d => ({ref: {delete: async () => { state.deleted.push(d.id); }}, get: k => d[k]}))})}),
   doc: p => ({
     path: p,
-    get: async () => /\/settings\/codes$/.test(p) ? {exists: !!state.codes, data: () => state.codes} : {exists: !!state.settings, data: () => state.settings},
-    create: async () => { if (state.logged.has(p)) { const e = new Error('6 ALREADY_EXISTS: Document already exists'); e.code = 6; throw e; } state.logged.add(p); }
+    get: async () => {
+      if (/\/settings\/codes$/.test(p)) return {exists: !!state.codes, data: () => state.codes};
+      if (/\/(reminderLog|quota)\//.test(p)) return {exists: state.docs.has(p), data: () => state.docs.get(p)};
+      return {exists: !!state.settings, data: () => state.settings};
+    },
+    create: async d => { if (state.logged.has(p)) { const e = new Error('6 ALREADY_EXISTS: Document already exists'); e.code = 6; throw e; } state.logged.add(p); state.docs.set(p, d); },
+    set: async d => { state.docs.set(p, d); if (/reminderLog/.test(p)) state.logged.add(p); },
+    delete: async () => { state.docs.delete(p); state.logged.delete(p); state.logDeleted.push(p); }
   }),
   recursiveDelete: async ref => { state.recDeleted.push(ref.path); },
-  collectionGroup: name => { const q = {where: () => q, get: async () => ({docs: (name === 'events' ? state.events : state.tasks).map(t => ({id: t.id, data: () => t.data, ref: {parent: {parent: {id: t.code, parent: {id: t.parent || 'foyers'}}}}}))})}; return q; }
+  collectionGroup: name => { const q = {where: (f, op, v) => { q.f.push([f, op, v]); return q; }, f: [], get: async () => ({docs: (name === 'events' ? state.events : name === 'reminderLog' ? state.oldLogs : name === 'devices' ? state.oldDevices : state.tasks).map(t => ({id: t.id, data: () => t.data, ref: {path: t.path || '', delete: async () => { state.purged.push(t.id); }, parent: {parent: {id: t.code || CODE, parent: {id: t.parent || 'foyers'}}}}}))})}; return q; }
 })});
 stub('firebase-admin/messaging', {getMessaging: () => ({sendEachForMulticast: async msg => {
+  if (state.throwSend) { const e = new Error('Service FCM indisponible'); e.code = 'messaging/server-unavailable'; throw e; }
+  if (state.failAll) return {responses: msg.tokens.map(() => ({success: false, error: {code: 'messaging/internal-error'}}))};
   state.sent.push(msg);
   return {responses: msg.tokens.map(t => t === state.failToken ? {success: false, error: {code: state.failCode}} : {success: true})};
 }})});
@@ -27,7 +35,7 @@ stub('firebase-admin/messaging', {getMessaging: () => ({sendEachForMulticast: as
 const fns = require('./index.js');
 const ev = (before, after, code) => ({params: {code: code || CODE, id: 'x'}, data: {
   before: {exists: !!before, data: () => before}, after: {exists: !!after, data: () => after}}});
-const reset = () => { state.tasks = []; state.events = []; state.logged = new Set(); state.devices = [
+const reset = () => { state.docs = new Map(); state.logDeleted = []; state.oldLogs = []; state.oldDevices = []; state.purged = []; state.tasks = []; state.events = []; state.logged = new Set(); state.devices = [
   {id: 'd1', token: 'tok-a', who: 'a'}, {id: 'd2', token: 'tok-b', who: 'b'}, {id: 'd3', token: 'tok-b2', who: 'b'}];
   state.settings = {names: {a: 'Papa', b: 'Maman', c: 'Fille'}}; state.sent = []; state.deleted = []; state.codes = null; state.recDeleted = []; state.failToken = null; };
 
@@ -201,3 +209,106 @@ test('appareil qui coupe « Tâches terminées » : pas de message de ce type, l
   assert.deepEqual(state.sent.map(m => m.tokens).sort(), [['tok-a']], 'c a coupé « tâche pour moi » : il ne reçoit rien ; a reçoit « nouvelle tâche »');
 });
 function notifyLib(){ return require('./notify'); }
+
+
+/* ---------- anti-spam, rappels fiables, purge (invite : validation des données et anti-spam) ---------- */
+const day = () => require('./notify').ymdInZone(Date.now(), 'Europe/Paris');
+const remindTask = () => [{id: 'r1', code: CODE, data: {title: 'Linge', owner: 'a', status: 'todo', remindAt: Date.now() - 1000}}];
+
+test('rappel : si l\'envoi échoue, il n\'est PAS marqué envoyé et repart à la minute suivante', async () => {
+  reset(); state.tasks = remindTask(); state.throwSend = true;
+  await fns.sendReminders.run({});
+  assert.equal(state.sent.length, 0);
+  assert.equal(state.logged.size, 0, 'journal libéré après l\'échec');
+  state.throwSend = false;
+  await fns.sendReminders.run({});
+  assert.equal(state.sent.length, 1, 'renvoyé après la panne');
+  await fns.sendReminders.run({});
+  assert.equal(state.sent.length, 1, 'puis une seule fois');
+  const log = [...state.docs.entries()].find(([k]) => /reminderLog/.test(k));
+  assert.equal(log[1].state, 'sent');
+  assert.ok(log[1].sentAt > 0);
+});
+test('rappel : tous les jetons refusés (panne passagère) = pas marqué envoyé', async () => {
+  reset(); state.tasks = remindTask(); state.failAll = true;
+  await fns.sendReminders.run({});
+  assert.equal(state.logged.size, 0);
+  state.failAll = false;
+  await fns.sendReminders.run({});
+  assert.equal(state.sent.length, 1);
+});
+test('rappel : une réservation « en cours » récente bloque le doublon, une réservation périmée est reprise', async () => {
+  reset(); state.tasks = remindTask();
+  const key = 'foyers/' + CODE + '/reminderLog/r1_';
+  const task = state.tasks[0].data; const p = key + task.remindAt;
+  state.logged.add(p); state.docs.set(p, {at: Date.now() - 1000, state: 'sending'});
+  await fns.sendReminders.run({});
+  assert.equal(state.sent.length, 0, 'envoi déjà en cours ailleurs');
+  state.docs.set(p, {at: Date.now() - 20 * 60 * 1000, state: 'sending'});
+  await fns.sendReminders.run({});
+  assert.equal(state.sent.length, 1, 'envoi interrompu repris');
+});
+test('limite quotidienne par foyer : au-delà, plus rien ne part, usage normal inchangé en dessous', async () => {
+  reset();
+  state.docs.set('foyers/' + CODE + '/quota/' + day(), {n: 299, at: Date.now()});
+  await fns.notifyTask.run(ev(null, {title: 'Linge', owner: 'a', by: 'b', status: 'todo', createdAt: Date.now()}));
+  assert.equal(state.sent.length, 1, 'un message encore permis (299 sur 300)');
+  assert.equal(state.sent[0].tokens.length, 1);
+  await fns.notifyTask.run(ev(null, {title: 'Autre', owner: 'a', by: 'b', status: 'todo', createdAt: Date.now()}));
+  assert.equal(state.sent.length, 1, 'limite atteinte : bloqué');
+  assert.equal(state.docs.get('foyers/' + CODE + '/quota/' + day()).n, 300);
+});
+test('peu de messages : le compteur du jour augmente du nombre de téléphones prévenus', async () => {
+  reset();
+  await fns.notifyTask.run(ev(null, {title: 'Poubelles', owner: '', by: 'a', status: 'todo', createdAt: Date.now()}));
+  assert.equal(state.docs.get('foyers/' + CODE + '/quota/' + day()).n, 2 /* b et b2 */ );
+});
+test('appareils inondés : au plus 20 téléphones par foyer, les plus récents', async () => {
+  reset(); state.devices = [];
+  for (let i = 0; i < 60; i++) state.devices.push({id: 'x' + i, token: 'tok' + i, who: 'b', updatedAt: i});
+  await fns.notifyTask.run(ev(null, {title: 'Poubelles', owner: '', by: 'a', status: 'todo', createdAt: Date.now()}));
+  assert.equal(state.sent[0].tokens.length, 20);
+  assert.ok(state.sent[0].tokens.includes('tok59') && !state.sent[0].tokens.includes('tok0'));
+});
+test('purge : journaux et appareils anciens effacés, durée configurable, récents gardés', async () => {
+  reset();
+  state.oldLogs = [{id: 'l1', code: CODE}, {id: 'l2', code: CODE}];
+  state.oldDevices = [{id: 'dv1', code: CODE}];
+  await fns.purgeLogs.run({});
+  assert.deepEqual(state.purged.sort(), ['dv1', 'l1', 'l2']);
+});
+
+/* ---------- calendrier : séries d'événements (veille à 18 h, sans doublon) ---------- */
+test('séries : la veille d\'une occurrence, un seul rappel (école chaque semaine, lieu et qui emmène)', async () => {
+  reset();
+  const lib = notifyLib(), tomorrow = lib.addDaysYmd(lib.ymdInZone(Date.now(), 'Europe/Paris'), 1);
+  const start = lib.addDaysYmd(tomorrow, -21);   // la série a commencé il y a 3 semaines : demain est une occurrence
+  state.settings = {names: {a: 'Papa', b: 'Maman', c: 'Léa'}}; state.devices.push({id: 'd9', token: 'tok-c', who: 'c'});
+  state.events = [{id: 's1', code: CODE, data: {title: 'Foot', date: start, time: '14:00', who: 'c', place: 'Stade', takes: 'a', brings: 'b', rec: {freq: 'weekly'}, recurring: true}}];
+  await fns.sendEventReminders.run({});
+  assert.equal(state.sent.length, 1, 'un seul message malgré les deux requêtes (date et séries)');
+  assert.match(state.sent[0].notification.body, /Foot à 14:00 · Stade · Papa emmène, Maman ramène/);
+  await fns.sendEventReminders.run({});
+  assert.equal(state.sent.length, 1, 'pas de doublon au second passage');
+});
+test('séries : jour sans occurrence, occurrence supprimée, série terminée : aucun rappel', async () => {
+  reset();
+  const lib = notifyLib(), tomorrow = lib.addDaysYmd(lib.ymdInZone(Date.now(), 'Europe/Paris'), 1);
+  state.events = [
+    {id: 'n1', code: CODE, data: {title: 'Mardi seulement', date: lib.addDaysYmd(tomorrow, -3), who: 'all', rec: {freq: 'weekly'}, recurring: true}},
+    {id: 'n2', code: CODE, data: {title: 'Supprimée', date: lib.addDaysYmd(tomorrow, -7), who: 'all', rec: {freq: 'weekly'}, recurring: true, skip: [tomorrow]}},
+    {id: 'n3', code: CODE, data: {title: 'Terminée', date: lib.addDaysYmd(tomorrow, -14), who: 'all', rec: {freq: 'weekly', until: lib.addDaysYmd(tomorrow, -7)}, recurring: true}}];
+  await fns.sendEventReminders.run({});
+  assert.equal(state.sent.length, 0);
+});
+test('séries : occurrence modifiée ou déplacée vers demain', async () => {
+  reset();
+  const lib = notifyLib(), tomorrow = lib.addDaysYmd(lib.ymdInZone(Date.now(), 'Europe/Paris'), 1), dayAfter = lib.addDaysYmd(tomorrow, 1);
+  state.events = [
+    {id: 'o1', code: CODE, data: {title: 'Piscine', date: lib.addDaysYmd(tomorrow, -7), time: '17:00', who: 'all', rec: {freq: 'weekly'}, recurring: true, over: {[tomorrow]: {time: '18:30', place: 'Bassin 2'}}}},
+    {id: 'o2', code: CODE, data: {title: 'Danse', date: lib.addDaysYmd(dayAfter, -7), who: 'b', rec: {freq: 'weekly'}, recurring: true, over: {[dayAfter]: {date: tomorrow}}}}];
+  await fns.sendEventReminders.run({});
+  assert.equal(state.sent.length, 2);
+  assert.match(state.sent.find(m => /Piscine/.test(m.notification.body)).notification.body, /Piscine à 18:30 · Bassin 2/);
+  assert.ok(state.sent.find(m => /Danse/.test(m.notification.body)), 'occurrence déplacée à demain');
+});
