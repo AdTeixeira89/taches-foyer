@@ -278,3 +278,34 @@ test('appareil qui coupe un type : il ne reçoit plus ce type, mais reçoit les 
   assert.deepEqual(pick({to: ['a'], cat: 'week'}), ['t2']);
   assert.deepEqual(pick({to: ['a']}), ['t1', 't2'], 'message sans type : jamais filtré');
 });
+
+
+/* ---------- anti-spam : logique pure ---------- */
+test('limitDevices : les plus récents, au plus 20, sans jeton en double', () => {
+  const l = []; for (let i = 0; i < 40; i++) l.push({token: 't' + i, who: 'a', updatedAt: i}); l.push({token: 't39', who: 'a', updatedAt: 5}, {token: '', who: 'a', updatedAt: 99}, null);
+  const r = n.limitDevices(l);
+  assert.equal(r.length, 20); assert.equal(r[0].token, 't39'); assert.equal(new Set(r.map(d => d.token)).size, 20);
+  assert.equal(n.limitDevices(l, 3).length, 3);
+});
+test('quotaAllow : autorise jusqu\'à la limite puis bloque', () => {
+  assert.equal(n.quotaAllow(0, 5, 300), 5);
+  assert.equal(n.quotaAllow(298, 5, 300), 2);
+  assert.equal(n.quotaAllow(300, 1, 300), 0);
+  assert.equal(n.quotaAllow(500, 1, 300), 0);
+  assert.equal(n.quotaAllow('x', 3, 300), 3);
+});
+test('claimDecision : nouvelle, envoyée, en cours récent, en cours périmé', () => {
+  const now = 1e12;
+  assert.equal(n.claimDecision(null, now), 'claim');
+  assert.equal(n.claimDecision({state: 'sent', at: now - 10}, now), 'skip');
+  assert.equal(n.claimDecision({at: now - 10}, now), 'skip', 'ancien format (sans état) = déjà envoyé');
+  assert.equal(n.claimDecision({state: 'sending', at: now - 1000}, now), 'skip');
+  assert.equal(n.claimDecision({state: 'sending', at: now - n.SENDING_STALE_MS - 1}, now), 'claim');
+});
+test('purgeCutoff : durée en jours (30 par défaut, bornée)', () => {
+  const now = Date.UTC(2026, 11, 15);
+  assert.equal(n.purgeCutoff(now), now - 30 * 864e5);
+  assert.equal(n.purgeCutoff(now, 7), now - 7 * 864e5);
+  assert.equal(n.purgeCutoff(now, 0), now - 30 * 864e5);
+  assert.equal(n.purgeCutoff(now, 5000), now - 365 * 864e5);
+});

@@ -4,10 +4,159 @@ service cloud.firestore {
     // Family Play : chaque foyer est rangé sous foyers/<code>, un code secret de 12 caractères
     // connu de la seule famille. Il faut être connecté (connexion anonyme Firebase) et connaître
     // le code : aucune liste des foyers n'est possible.
-    match /foyers/{code}/{col}/{id} {
-      allow read, write: if request.auth != null
-        && code.matches('^[A-Z0-9]{12}$')
-        && col in ['tasks', 'ideas', 'events', 'weeks', 'pacts', 'jokers', 'spins', 'missions', 'settings', 'courses', 'repas'];
+    // Validation des données : chaque collection a ses champs autorisés, ses types et ses bornes (points 1, 2, 3 ou 5, longueurs limitées,
+    // dates valides). Ce qui est refusé ici ne peut pas être écrit, même depuis une page modifiée. Les champs facultatifs absents restent valides
+    // (les anciennes données restent lisibles et modifiables). Les compteurs et journaux du serveur (quota, reminderLog) ne sont pas listés :
+    // l'application n'y a aucun accès.
+    match /foyers/{code} {
+      function inHome() { return request.auth != null && code.matches('^[A-Z0-9]{12}$'); }
+      function text(v, max) { return v is string && v.size() <= max; }
+      function text1(v, max) { return v is string && v.size() >= 1 && v.size() <= max; }
+      function dateOk(v) { return v is string && v.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
+      function member(v) { return v is string && v.matches('^(a|b|c|m[a-z0-9]{2,16})$'); }
+      function memberOr(v, extra) { return v == extra || member(v); }
+
+      match /tasks/{id} {
+        allow read, delete: if inHome();
+        allow create, update: if inHome() && validTask(request.resource.data);
+        function validTask(d) {
+          return d.keys().hasOnly(['title', 'status', 'due', 'pts', 'createdAt', 'by', 'owner', 'owners', 'remindAt', 'tookFromPool', 'doneAt', 'doneBy', 'hidden'])
+            && d.keys().hasAll(['title'])
+            && text1(d.title, 140)
+            && d.get('status', 'todo') in ['todo', 'doing', 'done']
+            && d.get('pts', 2) in [1, 2, 3, 5]
+            && (d.get('due', '') == '' || dateOk(d.get('due', '')))
+            && memberOr(d.get('owner', ''), '') && memberOr(d.get('by', ''), '') && memberOr(d.get('doneBy', ''), '')
+            && d.get('owners', []) is list && d.get('owners', []).size() <= 8
+            && d.get('remindAt', 0) is number && d.get('createdAt', 0) is number && d.get('doneAt', 0) is number
+            && d.get('tookFromPool', false) is bool && d.get('hidden', false) is bool;
+        }
+      }
+
+      match /events/{id} {
+        allow read, delete: if inHome();
+        allow create, update: if inHome() && validEvent(request.resource.data);
+        function validEvent(d) {
+          return d.keys().hasOnly(['title', 'date', 'time', 'who', 'by'])
+            && d.keys().hasAll(['title', 'date'])
+            && text1(d.title, 140) && dateOk(d.date)
+            && (d.get('time', '') == '' || d.get('time', '').matches('^([01][0-9]|2[0-3]):[0-5][0-9]$'))
+            && (d.get('who', 'all') == 'all' || member(d.get('who', 'all')))
+            && memberOr(d.get('by', ''), '');
+        }
+      }
+
+      match /courses/{id} {
+        allow read, delete: if inHome();
+        allow create, update: if inHome() && validCourse(request.resource.data);
+        function validCourse(d) {
+          return d.keys().hasOnly(['name', 'aisle', 'done', 'archived', 'times', 'createdAt', 'by', 'doneAt', 'doneBy', 'ordered', 'orderedAt'])
+            && d.keys().hasAll(['name'])
+            && text1(d.name, 100) && text(d.get('aisle', ''), 30)
+            && d.get('done', false) is bool && d.get('archived', false) is bool && d.get('ordered', false) is bool
+            && d.get('times', 0) is number && d.get('times', 0) >= 0 && d.get('times', 0) <= 9999
+            && d.get('createdAt', 0) is number && d.get('doneAt', 0) is number && d.get('orderedAt', 0) is number
+            && memberOr(d.get('by', ''), '') && memberOr(d.get('doneBy', ''), '');
+        }
+      }
+
+      match /repas/{id} {
+        allow read, delete: if inHome();
+        allow create, update: if inHome() && validMeal(request.resource.data) && id == request.resource.data.date + '_' + request.resource.data.slot;
+        function validMeal(d) {
+          return d.keys().hasOnly(['date', 'slot', 'name', 'items', 'recipe', 'pers', 'by', 'at'])
+            && d.keys().hasAll(['date', 'slot', 'name'])
+            && dateOk(d.date) && d.slot in ['midi', 'soir']
+            && text1(d.name, 100)
+            && d.get('items', []) is list && d.get('items', []).size() <= 60
+            && text(d.get('recipe', ''), 40)
+            && d.get('pers', 4) is number && d.get('pers', 4) >= 1 && d.get('pers', 4) <= 30
+            && memberOr(d.get('by', ''), '') && d.get('at', 0) is number;
+        }
+      }
+
+      match /jokers/{id} {
+        allow read, delete: if inHome();
+        allow create, update: if inHome() && validJoker(request.resource.data);
+        function validJoker(d) {
+          return d.keys().hasOnly(['kind', 'who', 'to', 'taskId', 'taskTitle', 'status', 'week', 'at', 'helper', 'want', 'what', 'text'])
+            && d.keys().hasAll(['kind', 'who', 'status'])
+            && d.kind in ['choice', 'swap', 'help'] && member(d.who)
+            && d.status in ['active', 'pending', 'open', 'accepted', 'refused', 'cancelled', 'done']
+            && memberOr(d.get('to', ''), '') && memberOr(d.get('helper', ''), '') && memberOr(d.get('want', ''), '')
+            && text(d.get('taskId', ''), 60) && text(d.get('taskTitle', ''), 140) && text(d.get('what', ''), 20) && text(d.get('text', ''), 100)
+            && (d.get('week', '') == '' || dateOk(d.get('week', ''))) && d.get('at', 0) is number;
+        }
+      }
+
+      match /spins/{id} {
+        allow read, delete: if inHome();
+        allow create, update: if inHome() && validSpin(request.resource.data);
+        function validSpin(d) {
+          return d.keys().hasOnly(['who', 'week', 'prize', 'label', 'at', 'used'])
+            && d.keys().hasAll(['who', 'prize'])
+            && member(d.who) && text1(d.prize, 30) && text(d.get('label', ''), 80)
+            && (d.get('week', '') == '' || dateOk(d.get('week', ''))) && d.get('at', 0) is number && d.get('used', false) is bool;
+        }
+      }
+
+      match /pacts/{id} {
+        allow read, delete: if inHome();
+        allow create, update: if inHome() && validPact(request.resource.data);
+        function validPact(d) {
+          return d.keys().hasOnly(['reward', 'kind', 'done', 'setAt'])
+            && d.keys().hasAll(['reward'])
+            && text1(d.reward, 60) && d.get('kind', 'champion') in ['champion', 'collective']
+            && d.get('done', false) is bool && d.get('setAt', 0) is number;
+        }
+      }
+
+      match /weeks/{id} {
+        allow read, delete: if inHome();
+        allow create, update: if inHome() && validWeek(request.resource.data);
+        function validWeek(d) {
+          return d.keys().hasOnly(['week', 'totals', 'champions', 'max', 'count', 'goal', 'closedAt'])
+            && d.keys().hasAll(['week'])
+            && dateOk(d.week)
+            && d.get('totals', {}) is map && d.get('totals', {}).size() <= 8
+            && d.get('champions', []) is list && d.get('champions', []).size() <= 8
+            && d.get('max', 0) is number && d.get('count', 0) is number && d.get('goal', 0) is number && d.get('closedAt', 0) is number;
+        }
+      }
+
+      match /missions/{id} {
+        allow read, delete: if inHome();
+        allow create, update: if inHome() && request.resource.data.keys().hasOnly(['done'])
+          && request.resource.data.get('done', {}) is map && request.resource.data.get('done', {}).size() <= 8;
+      }
+
+      // Idées : collection conservée (plus affichée). Libre mais bornée.
+      match /ideas/{id} {
+        allow read, delete: if inHome();
+        allow create, update: if inHome() && request.resource.data.keys().size() <= 20;
+      }
+
+      // Réglages du foyer (prénoms, membres, validation) et codes personnels
+      match /settings/{id} {
+        allow read, delete: if inHome();
+        allow create, update: if inHome() && ((id == 'family' && validFamily(request.resource.data)) || (id == 'codes' && validCodes(request.resource.data)));
+        function validFamily(d) {
+          return d.keys().hasOnly(['names', 'daughterOn', 'goal', 'collReward', 'avatars', 'members', 'validation'])
+            && d.get('names', {}) is map && d.get('names', {}).keys().hasOnly(['a', 'b', 'c'])
+            && text(d.get('names', {}).get('a', ''), 24) && text(d.get('names', {}).get('b', ''), 24) && text(d.get('names', {}).get('c', ''), 24)
+            && d.get('daughterOn', true) is bool
+            && d.get('goal', 20) is number && d.get('goal', 20) >= 1 && d.get('goal', 20) <= 99
+            && text(d.get('collReward', ''), 60)
+            && d.get('avatars', {}) is map && d.get('avatars', {}).size() <= 8
+            && d.get('members', []) is list && d.get('members', []).size() <= 5
+            && d.get('validation', {}) is map && d.get('validation', {}).size() <= 4;
+        }
+        function validCodes(d) {
+          return d.keys().hasOnly(['admin', 'codes'])
+            && d.get('admin', 'a') is string && member(d.get('admin', 'a'))
+            && d.get('codes', {}) is map && d.get('codes', {}).size() <= 8;
+        }
+      }
     }
 
     // Points : validation douce. Un point est « pending » (en attente), « confirmed » (ou sans statut : anciennes données) ou « cancelled »
@@ -44,18 +193,22 @@ service cloud.firestore {
     // Notifications push : chaque téléphone y enregistre son jeton (écriture seule, jamais de
     // lecture ni de liste côté application). Seules les Cloud Functions les lisent pour envoyer.
     match /foyers/{code}/devices/{id} {
+      // un téléphone n'écrit que dans son propre document (identifiant = identifiant de connexion) : impossible d'écraser ou d'inonder
+      // les appareils des autres ; un compte = un seul document. Les anciens appareils (identifiant « d… ») ne peuvent plus qu'être effacés.
       allow create, update: if request.auth != null
+        && id == request.auth.uid
         && code.matches('^[A-Z0-9]{12}$')
         && request.resource.data.keys().hasOnly(['token', 'who', 'updatedAt', 'mute'])
         && request.resource.data.token is string
         && request.resource.data.token.size() < 1000
         && request.resource.data.who is string
-        && request.resource.data.who.size() < 20
+        && request.resource.data.who.matches('^(a|b|c|m[a-z0-9]{2,16})$')
         && (!('mute' in request.resource.data) || (request.resource.data.mute is list
           && request.resource.data.mute.size() <= 7
           && request.resource.data.mute.hasOnly(['mine', 'new', 'done', 'reminder', 'event', 'joker', 'week'])));
       allow delete: if request.auth != null
-        && code.matches('^[A-Z0-9]{12}$');
+        && code.matches('^[A-Z0-9]{12}$')
+        && (id == request.auth.uid || id.matches('^d[a-z0-9]+$'));
     }
 
     // Avis des utilisateurs (idées, problèmes, compliments) : anonymes, écriture seule. Personne ne peut les relire

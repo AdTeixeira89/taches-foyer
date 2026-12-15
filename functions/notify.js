@@ -154,4 +154,34 @@ function pickDevices(devices, msg){
   return devices.filter(d => d && d.token && !muted(d) && (msg.to === 'all' ? except.indexOf(d.who) < 0 : msg.to.indexOf(d.who) >= 0));
 }
 
-module.exports = {NOTIF_CATS, ownersOf, planDone, clip, nameResolver, planTask, planJoker, planEvent, planWeek, planReminder, planOverdue, planEventTomorrow, ymdInZone, addDaysYmd, pickDevices, dateLabel, REMIND_WINDOW_MS, OVERDUE_DAYS, TIMEZONE};
+// ---------- anti-spam et fiabilité des envois ----------
+const MAX_DEVICES = 20;            // téléphones pris en compte par foyer (les plus récents) : un foyer ne peut pas être inondé d'appareils
+const DAILY_LIMIT = 300;           // envois (un par téléphone) par foyer et par jour
+const SENDING_STALE_MS = 10 * 60 * 1000;  // une réservation « en cours » plus vieille que cela est reprise (envoi interrompu)
+const LOG_DAYS = 30, LOG_DAYS_MAX = 365;
+function limitDevices(devices, max){
+  const seen = new Set(), out = [];
+  (devices || []).filter(d => d && d.token).sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0)).forEach(d => {
+    if (seen.has(d.token) || out.length >= (max || MAX_DEVICES)) return;
+    seen.add(d.token); out.push(d);
+  });
+  return out;
+}
+// combien d'envois sont encore permis aujourd'hui (used = déjà envoyés, want = demandés)
+function quotaAllow(used, want, limit){
+  const u = Number(used) > 0 ? Number(used) : 0, l = limit || DAILY_LIMIT;
+  return Math.max(0, Math.min(Number(want) || 0, l - u));
+}
+// un rappel : on le réserve avant l'envoi (état « sending »), il n'est « sent » qu'après l'envoi réel
+function claimDecision(existing, now){
+  if (!existing) return 'claim';
+  if (existing.state === 'sending' && (now || Date.now()) - (Number(existing.at) || 0) > SENDING_STALE_MS) return 'claim';
+  return 'skip';
+}
+// date avant laquelle les journaux sont purgés (durée en jours, 30 par défaut, 365 au plus)
+function purgeCutoff(now, days){
+  const d = Number(days) > 0 ? Math.min(Number(days), LOG_DAYS_MAX) : LOG_DAYS;
+  return (now || Date.now()) - d * 864e5;
+}
+
+module.exports = {limitDevices, quotaAllow, claimDecision, purgeCutoff, MAX_DEVICES, DAILY_LIMIT, SENDING_STALE_MS, LOG_DAYS, NOTIF_CATS, ownersOf, planDone, clip, nameResolver, planTask, planJoker, planEvent, planWeek, planReminder, planOverdue, planEventTomorrow, ymdInZone, addDaysYmd, pickDevices, dateLabel, REMIND_WINDOW_MS, OVERDUE_DAYS, TIMEZONE};

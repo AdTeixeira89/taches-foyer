@@ -991,6 +991,8 @@ const push = {
     try { id = localStorage.getItem(DEVICE_KEY) || ''; if (!id) { id = 'd' + uid(); localStorage.setItem(DEVICE_KEY, id); } } catch(e) {}
     return id || 'd' + uid();
   },
+  // un document par connexion : identifiant = identifiant de connexion Firebase (les règles n'autorisent que celui-là). Repli : ancien identifiant d'appareil.
+  async devId(){ try { const {uid} = await firebaseBase(); if (uid) return uid; } catch(e) {} return this.deviceId(); },
   async messaging(){
     const {app} = await firebaseBase();
     const m = await import(FB_SDK + 'firebase-messaging.js');
@@ -1015,7 +1017,10 @@ const push = {
   async save(token){
     const {fsM, fs} = await firebaseBase();
     const mute = notifMuted();
-    await fsM.setDoc(fsM.doc(fs, 'foyers', getFamilyCode(), 'devices', this.deviceId()), Object.assign({token, who: meOf(), updatedAt: Date.now()}, mute.length ? {mute} : {}));
+    const id = await this.devId();
+    await fsM.setDoc(fsM.doc(fs, 'foyers', getFamilyCode(), 'devices', id), Object.assign({token, who: meOf(), updatedAt: Date.now()}, mute.length ? {mute} : {}));
+    // migration : l'ancien document de cet appareil (identifiant au hasard) est effacé, pour ne pas être prévenu deux fois
+    try { const old = localStorage.getItem(DEVICE_KEY); if (old && old !== id) { await fsM.deleteDoc(fsM.doc(fs, 'foyers', getFamilyCode(), 'devices', old)); localStorage.removeItem(DEVICE_KEY); } } catch(e) {}
   },
   async enable(){
     if (!this.supported()) return false;
@@ -1038,7 +1043,7 @@ const push = {
     try { localStorage.removeItem(NOTIF_KEY); } catch(e) {}
     try {
       const {fsM, fs} = await firebaseBase();
-      await fsM.deleteDoc(fsM.doc(fs, 'foyers', getFamilyCode(), 'devices', this.deviceId()));
+      await fsM.deleteDoc(fsM.doc(fs, 'foyers', getFamilyCode(), 'devices', await this.devId()));
       const {m, messaging} = await this.messaging(); await m.deleteToken(messaging);
     } catch(e) { console.error(e); }
   },
@@ -1047,12 +1052,12 @@ const push = {
   // types coupés sur cet appareil : le serveur n'envoie plus ce type de message à ce téléphone
   async setMute(){
     if (!this.on()) return;
-    try { const {fsM, fs} = await firebaseBase(); await fsM.updateDoc(fsM.doc(fs, 'foyers', getFamilyCode(), 'devices', this.deviceId()), {mute: notifMuted(), updatedAt: Date.now()}); }
+    try { const {fsM, fs} = await firebaseBase(); await fsM.updateDoc(fsM.doc(fs, 'foyers', getFamilyCode(), 'devices', await this.devId()), {mute: notifMuted(), updatedAt: Date.now()}); }
     catch(e) { console.error(e); toast('Réglage non enregistré. Réessaie.'); }
   },
   async setWho(){
     if (!this.on()) return;
-    try { const {fsM, fs} = await firebaseBase(); await fsM.updateDoc(fsM.doc(fs, 'foyers', getFamilyCode(), 'devices', this.deviceId()), {who: meOf(), updatedAt: Date.now()}); }
+    try { const {fsM, fs} = await firebaseBase(); await fsM.updateDoc(fsM.doc(fs, 'foyers', getFamilyCode(), 'devices', await this.devId()), {who: meOf(), updatedAt: Date.now()}); }
     catch(e) { console.error(e); }
   }
 };
