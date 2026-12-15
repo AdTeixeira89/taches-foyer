@@ -73,6 +73,18 @@ service cloud.firestore {
         }
       }
 
+      // Photo d'un membre (facultative) : une image JPEG réduite (96 px, 20 000 caractères au plus), identifiant = profil. Visible seulement par le foyer.
+      match /photos/{id} {
+        allow read, delete: if inHome();
+        allow create, update: if inHome() && member(id) && validPhoto(request.resource.data);
+        function validPhoto(d) {
+          return d.keys().hasOnly(['img', 'at'])
+            && d.keys().hasAll(['img'])
+            && d.img is string && d.img.size() <= 20000 && d.img.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')
+            && d.get('at', 0) is number;
+        }
+      }
+
       // Suivi d'une commande au drive : panier en cours -> payée -> reçue (aucun paiement ici, c'est une simple note pour la famille)
       match /commandes/{id} {
         allow read, delete: if inHome();
@@ -168,7 +180,7 @@ service cloud.firestore {
         allow read, delete: if inHome();
         allow create, update: if inHome() && ((id == 'family' && validFamily(request.resource.data)) || (id == 'codes' && validCodes(request.resource.data)));
         function validFamily(d) {
-          return d.keys().hasOnly(['names', 'daughterOn', 'goal', 'collReward', 'avatars', 'members', 'validation', 'favs'])
+          return d.keys().hasOnly(['names', 'daughterOn', 'goal', 'collReward', 'avatars', 'members', 'validation', 'favs', 'avcol', 'avAnim'])
             && d.get('names', {}) is map && d.get('names', {}).keys().hasOnly(['a', 'b', 'c'])
             && text(d.get('names', {}).get('a', ''), 24) && text(d.get('names', {}).get('b', ''), 24) && text(d.get('names', {}).get('c', ''), 24)
             && d.get('daughterOn', true) is bool
@@ -177,7 +189,9 @@ service cloud.firestore {
             && d.get('avatars', {}) is map && d.get('avatars', {}).size() <= 8
             && d.get('members', []) is list && d.get('members', []).size() <= 5
             && d.get('validation', {}) is map && d.get('validation', {}).size() <= 4
-            && d.get('favs', []) is list && d.get('favs', []).size() <= 20;
+            && d.get('favs', []) is list && d.get('favs', []).size() <= 20
+            && d.get('avcol', {}) is map && d.get('avcol', {}).size() <= 8
+            && d.get('avAnim', true) is bool;
         }
         function validCodes(d) {
           return d.keys().hasOnly(['admin', 'codes'])

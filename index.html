@@ -321,16 +321,16 @@ select{color:var(--ink);font-family:inherit}
 }
 body{font-family:var(--font);background:var(--bg);color:var(--ink);font-size:15.5px}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
-  background:radial-gradient(60% 38% at 95% 0%,rgba(108,76,241,.13),transparent 70%),radial-gradient(50% 32% at 0% 18%,rgba(24,191,174,.11),transparent 70%)}
+  background:radial-gradient(60% 38% at 95% 0%,rgba(var(--glow1,108,76,241),.13),transparent 70%),radial-gradient(50% 32% at 0% 18%,rgba(var(--glow2,24,191,174),.11),transparent 70%)}
 h1,h2,h3{font-family:var(--font)}
 
 /* en-tête */
 .top{background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:0;padding:10px 14px;gap:10px;min-height:62px}
-.logo{width:42px;height:42px;display:block;flex:none;filter:drop-shadow(0 4px 8px rgba(108,76,241,.35))}
+.logo{width:42px;height:42px;display:block;flex:none;filter:drop-shadow(0 4px 8px rgba(var(--brand-rgb,108,76,241),.35))}
 .brand b{font-size:18px;font-weight:800;letter-spacing:-.01em}
 .me-btn{width:44px;height:44px;border-radius:50%;padding:0;display:grid;place-items:center;box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--tint)}
 .btn{min-height:46px;border-radius:16px;font-weight:700;padding:0 18px;border:1px solid var(--line);background:var(--surface);box-shadow:0 1px 0 rgba(0,0,0,.03)}
-.btn.primary{background:var(--grad);border-color:transparent;color:#fff;box-shadow:0 6px 16px rgba(108,76,241,.32)}
+.btn.primary{background:var(--grad);border-color:transparent;color:#fff;box-shadow:0 6px 16px rgba(var(--brand-rgb,108,76,241),.32)}
 .btn.small{min-height:38px;padding:0 14px;font-size:14px;border-radius:12px}
 .btn.quiet{border-color:transparent;background:transparent;color:var(--muted);box-shadow:none}
 .btn:active{transform:translateY(1px)}
@@ -376,7 +376,7 @@ main{padding:14px 14px 110px;max-width:1080px}
 .pill.pts{background:#fff3cf;color:#8a5b00}
 .pill.late{background:#ffe3dc;color:var(--late)}
 .pill.doing{background:var(--tint);color:var(--brand)}
-.pill.okp{background:#d9f7f2;color:#0b7d71}
+.pill.okp{background:#d9f7f2;color:#09685e}
 .pill.glass{background:rgba(255,255,255,.22);color:#fff}
 :root:not([data-theme="light"]) .pill.pts{--x:0}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pill.pts{background:#4a3a10;color:#ffd36a}:root:not([data-theme="light"]) .pill.late{background:#4a2218}:root:not([data-theme="light"]) .pill.okp{background:#0f3b36;color:#5fe0d0}}
@@ -384,7 +384,43 @@ main{padding:14px 14px 110px;max-width:1080px}
 
 /* avatars et illustrations */
 .av{display:inline-block;border-radius:50%;flex:none;overflow:hidden;line-height:0;box-shadow:0 0 0 2px var(--surface)}
+/* le clin d'œil et le sourire sont désactivés au repos ; les animations ne tournent que si html[data-avanim="on"] (réglage de l'appareil, réglage de la famille, et pas de « réduire les animations » demandé au système) */
 .av svg{width:100%;height:100%;display:block}
+.av .smile,.av .cheek{opacity:0}
+.av img{width:100%;height:100%;object-fit:cover;display:block;-webkit-user-drag:none}
+.av.photo{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--pc)}
+.av.smiling .smile,.av.smiling .cheek{opacity:1}
+html[data-avanim="on"] .av{transition:transform .2s}
+html[data-avanim="on"] .av svg{animation:avBreathe 4.6s ease-in-out infinite;animation-delay:var(--d,0s)}
+html[data-avanim="on"] .av .ey{transform-box:fill-box;transform-origin:center;animation:avBlink 5.4s infinite;animation-delay:var(--d,0s)}
+html[data-avanim="on"] .av.photo{animation:avFrame 4.6s ease-in-out infinite;animation-delay:var(--d,0s)}
+html[data-avanim="on"] .av.wink .e2{animation:avWink 1s ease both}
+html[data-avanim="on"] .av.wink.photo,html[data-avanim="on"] .av.cheer.photo{animation:avFramePop 1s ease both}
+html[data-avanim="on"] .av.cheer{animation:avJump .9s cubic-bezier(.3,.7,.4,1) both}
+@keyframes avBreathe{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+@keyframes avBlink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
+@keyframes avWink{0%{transform:scaleY(1)}15%,70%{transform:scaleY(.08)}100%{transform:scaleY(1)}}
+@keyframes avJump{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-14px) scale(1.08)}65%{transform:translateY(0) scale(.97)}100%{transform:translateY(0) scale(1)}}
+@keyframes avFrame{0%,100%{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--pc)}50%{box-shadow:0 0 0 2px var(--surface),0 0 0 6px var(--pc)}}
+@keyframes avFramePop{0%{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--pc)}40%{box-shadow:0 0 0 2px var(--surface),0 0 0 9px var(--pc)}100%{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--pc)}}
+.av-stars{position:fixed;z-index:60;pointer-events:none}
+.av-stars i{position:absolute;left:50%;top:40%;font-style:normal;color:var(--gold,#ffc83d);font-size:16px;text-shadow:0 1px 2px rgba(0,0,0,.25);animation:avStar 1.1s ease-out forwards;animation-delay:var(--sd,0s)}
+@keyframes avStar{0%{transform:translate(-50%,0) scale(.3);opacity:0}20%{opacity:1}100%{transform:translate(calc(-50% + var(--dx,0px)),-46px) scale(1.1) rotate(40deg);opacity:0}}
+@media (prefers-reduced-motion: reduce){.av,.av svg,.av .ey,.av.photo,.av-stars i{animation:none!important}}
+.pal{gap:8px}
+.pal-o{flex:1 1 140px}
+.pal-o>.pth-w{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px;text-align:left;width:100%}
+.pal-o .pth-w b{font-size:14px;margin-top:4px}
+.pal-o .pth-w small{font-size:12.5px;color:var(--muted);font-weight:600}
+.pth{position:relative;display:block;width:100%;height:58px;border:2px solid;border-radius:12px;overflow:hidden}
+.pth i{position:absolute;display:block}
+.pth-top{left:0;right:0;top:0;height:16px}
+.pth-card{left:8px;right:8px;top:22px;height:26px;border:1.5px solid;border-radius:7px}
+.pth-btn{left:14px;top:30px;width:28px;height:10px;border-radius:6px}
+.avpick{border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin:0 0 12px}
+.avpick summary{display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:700;min-height:44px}
+.avpick .avgrid{gap:4px}
+.avpick .sub{margin:10px 0 4px}
 .art{position:relative;flex:none;display:grid;place-items:center;border-radius:16px;background:linear-gradient(145deg,var(--g1),var(--g2));box-shadow:inset 0 -3px 0 rgba(0,0,0,.10),0 4px 10px rgba(60,40,140,.16)}
 .art .crown{position:absolute;top:-7px;right:-7px;width:20px;height:20px;border-radius:50%;background:var(--gold);display:grid;place-items:center;box-shadow:0 2px 4px rgba(0,0,0,.2);font-style:normal}
 
@@ -395,7 +431,7 @@ main{padding:14px 14px 110px;max-width:1080px}
 .col-h{gap:10px;padding:2px 0 10px}
 .col-h .nm{font-size:16px;font-weight:800}
 .col-h .ct{font-size:12.5px}
-.col-h .add{width:38px;height:38px;border-radius:50%;background:var(--grad);color:#fff;font-size:24px;box-shadow:0 4px 12px rgba(108,76,241,.3)}
+.col-h .add{width:38px;height:38px;border-radius:50%;background:var(--grad);color:#fff;font-size:24px;box-shadow:0 4px 12px rgba(var(--brand-rgb,108,76,241),.3)}
 .col-h .add:hover{background:var(--grad);filter:brightness(1.05)}
 .pool{border:2px dashed color-mix(in srgb,var(--brand) 40%,transparent);border-radius:22px;padding:12px 14px;margin:4px 0 16px;background:color-mix(in srgb,var(--tint) 55%,transparent)}
 .pool h3{display:flex;gap:6px;align-items:center;color:var(--brand);font-size:15px;font-weight:800;margin:0 0 4px}
@@ -650,8 +686,51 @@ const PREF_KEY = 'famille.prefs.v1';
 let ui = {view:'home', meSet:false, hiddenCols:{}, hideDone:true, status:'all', calMode:'month', me:'a', fx:{anim:true, sound:false}, celebrated:{}, missionShift:{}};
 try { const raw = localStorage.getItem(PREF_KEY); if (raw) ui = Object.assign(ui, JSON.parse(raw)); } catch(e) {}
 ui.fx = Object.assign({anim:true, sound:true}, ui.fx || {}); if (!ui.fx.chosen) ui.fx.sound = true;  // sons rigolos par défaut, tant que la personne n'a pas fait son choix dans les Réglages ui.celebrated = ui.celebrated || {}; ui.missionShift = ui.missionShift || {};
+/* PALETTE:BEGIN */
+/* Trois palettes colorées (en plus de l'apparence d'origine « violet »), chacune en jour et en nuit. Une seule source : ce tableau fabrique
+   le CSS (voir paletteCss) et les vignettes du sélecteur. tests/themes.unit.js extrait ce bloc et vérifie le contraste AA de chaque couple de couleurs. */
+const PALETTES = {
+  soleil: {name: 'Soleil Corail', hint: 'Chaud et joyeux',
+    light: {bg: '#fff7f1', surface: '#ffffff', ink: '#3a2220', muted: '#74524b', line: '#f0d9cd', primary: '#c23b22', onPrimary: '#ffffff', tint: '#ffe9df', g1: '#c23b22', g2: '#b4530a', glow1: '224,92,60', glow2: '242,163,27', late: '#a8350f'},
+    dark: {bg: '#1e1311', surface: '#2a1a17', ink: '#fff0ea', muted: '#d9b7ad', line: '#46302b', primary: '#ff9d80', onPrimary: '#2a0e06', tint: '#3b2420', g1: '#a8301a', g2: '#8e4207', glow1: '255,157,128', glow2: '242,163,27', late: '#ff9a78'}},
+  foret: {name: 'Forêt Menthe', hint: 'Frais et apaisant',
+    light: {bg: '#f0f9f4', surface: '#ffffff', ink: '#152f28', muted: '#436559', line: '#d3eadd', primary: '#13705a', onPrimary: '#ffffff', tint: '#dff3e8', g1: '#13705a', g2: '#1f6f86', glow1: '19,112,90', glow2: '127,184,42', late: '#a8350f'},
+    dark: {bg: '#0e1916', surface: '#15251f', ink: '#e6f6ee', muted: '#a3c8b9', line: '#263c33', primary: '#62d9aa', onPrimary: '#05201a', tint: '#1c3a2f', g1: '#12634f', g2: '#1a5f74', glow1: '98,217,170', glow2: '127,184,42', late: '#ff9a78'}},
+  ocean: {name: 'Océan Bonbon', hint: 'Bleu profond, rose bonbon',
+    light: {bg: '#f0f6ff', surface: '#ffffff', ink: '#13274a', muted: '#4a6088', line: '#d6e4f6', primary: '#1c5fcf', onPrimary: '#ffffff', tint: '#e0ecff', g1: '#1c5fcf', g2: '#b32a86', glow1: '28,95,207', glow2: '224,112,154', late: '#a8350f'},
+    dark: {bg: '#0c1525', surface: '#13213a', ink: '#e8f0ff', muted: '#a9bddc', line: '#243758', primary: '#7db8ff', onPrimary: '#04152e', tint: '#1b2f50', g1: '#1b50b0', g2: '#9a2a78', glow1: '125,184,255', glow2: '224,112,154', late: '#ff9a78'}}
+};
+const PALETTE_KEYS = ['violet'].concat(Object.keys(PALETTES));
+const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+function lumin(h){ const c = hexRgb(h).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+function contrastOf(a, b){ const x = lumin(a), y = lumin(b), hi = Math.max(x, y), lo = Math.min(x, y); return (hi + 0.05) / (lo + 0.05); }
+function paletteVars(t){
+  const rgb = hexRgb(t.primary).join(',');
+  return '--bg:' + t.bg + ';--surface:' + t.surface + ';--ink:' + t.ink + ';--muted:' + t.muted + ';--line:' + t.line + ';--brand:' + t.primary + ';--primary:' + t.primary + ';--on-primary:' + t.onPrimary + ';--tint:' + t.tint +
+    ';--grad:linear-gradient(135deg,' + t.g1 + ' 0%,' + t.g2 + ' 100%);--brand-rgb:' + rgb + ';--glow1:' + t.glow1 + ';--glow2:' + t.glow2 + ';--late:' + t.late;
+}
+// CSS des trois palettes : jour, nuit choisie, et nuit automatique (réglage du téléphone) quand le jour n'est pas forcé
+function paletteCss(){
+  return Object.keys(PALETTES).map(k => {
+    const p = PALETTES[k], sel = ':root[data-palette="' + k + '"]';
+    return sel + '{' + paletteVars(p.light) + '}' +
+      '@media (prefers-color-scheme: dark){:root:not([data-theme="light"])[data-palette="' + k + '"]{' + paletteVars(p.dark) + '}}' +
+      sel + '[data-theme="dark"]{' + paletteVars(p.dark) + '}';
+  }).join('\n');
+}
+/* PALETTE:END */
+
 // thème de l'appareil : automatique (réglage du téléphone), clair ou sombre
-function applyTheme(){ try { const t = ui.theme === 'light' || ui.theme === 'dark' ? ui.theme : ''; if (t) document.documentElement.setAttribute('data-theme', t); else document.documentElement.removeAttribute('data-theme'); } catch(e) {} }
+function applyTheme(){
+  try {
+    const t = ui.theme === 'light' || ui.theme === 'dark' ? ui.theme : '', k = PALETTES[ui.palette] ? ui.palette : '', de = document.documentElement;
+    if (t) de.setAttribute('data-theme', t); else de.removeAttribute('data-theme');
+    if (k) de.setAttribute('data-palette', k); else de.removeAttribute('data-palette');
+    const mc = document.querySelector('meta[name="theme-color"]');
+    if (mc) { const dark = t === 'dark' || (t !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); mc.setAttribute('content', k ? PALETTES[k][dark ? 'dark' : 'light'].primary : '#6c4cf1'); }
+  } catch(e) {}
+}
+(() => { const st = document.createElement('style'); st.id = 'paletteCss'; st.textContent = paletteCss(); document.head.appendChild(st); })();
 applyTheme();
 function savePrefs(){ try { localStorage.setItem(PREF_KEY, JSON.stringify(ui)); } catch(e) {} }
 
@@ -665,7 +744,7 @@ const COLORS = {a:'var(--c-a)', b:'var(--c-b)', c:'var(--c-c)', all:'var(--c-all
 const STATUS = {todo:'À faire', doing:'En cours', done:'Fait'};
 const NEXT = {todo:'doing', doing:'done', done:'todo'};
 // 'ideas' : section retirée de l'interface, mais la collection est conservée (rien n'est effacé)
-const COLS = ['tasks','ideas','events','points','weeks','pacts','jokers','spins','missions','courses','repas','commandes'];
+const COLS = ['tasks','ideas','events','points','weeks','pacts','jokers','spins','missions','courses','repas','commandes','photos'];
 /* page publiée sur claude.ai : seule version où les données sont communes à toute la famille */
 const SHARED_URL = 'https://claude.ai/artifact/XyDceVrGTqUB2qQG4faGsM';
 
@@ -681,7 +760,7 @@ function mergeSettings(d){
   const members = (d && Array.isArray(d.members) ? d.members : []).filter(m => m && /^m[a-z0-9]{2,16}$/.test(String(m.id))).slice(0, MAX_EXTRA).map((m, i) => ({
     id: String(m.id),
     name: String(m.name || '').trim().slice(0, 24) || (i === 0 ? 'Enfant 2' : 'Membre ' + (i + 1)),
-    avatar: /^(fox|cat|owl|bear|rabbit|panda)$/.test(m.avatar) ? m.avatar : DEFAULT_EXTRA_AVATARS[i % DEFAULT_EXTRA_AVATARS.length],
+    avatar: /^([a-z][a-z0-9]{1,11})$/.test(String(m.avatar)) ? String(m.avatar) : DEFAULT_EXTRA_AVATARS[i % DEFAULT_EXTRA_AVATARS.length],
     on: m.on !== false
   }));
   const s = {
@@ -692,6 +771,8 @@ function mergeSettings(d){
     avatars: {a: (d && d.avatars && d.avatars.a) || 'fox', b: (d && d.avatars && d.avatars.b) || 'owl', c: (d && d.avatars && d.avatars.c) || 'rabbit'},
     members: members,
     validation: mergeValidation(d && d.validation),
+    avcol: (() => { const o = {}, v = (d && d.avcol && typeof d.avcol === 'object') ? d.avcol : {}; Object.keys(v).slice(0, 8).forEach(k => { const n = Number(v[k]); if (/^(a|b|c|m[a-z0-9]{2,16})$/.test(k) && Number.isInteger(n) && n >= 0 && n < 10) o[k] = n; }); return o; })(),
+    avAnim: !(d && d.avAnim === false),
     favs: (d && Array.isArray(d.favs) ? d.favs : []).filter(f => f && typeof f.name === 'string' && f.name.trim()).slice(0, 20).map(f => {
       const o = {name: String(f.name).trim().slice(0, 80), items: (Array.isArray(f.items) ? f.items : []).map(x => String(x).slice(0, 60)).slice(0, 20)};
       if (typeof f.recipe === 'string' && f.recipe) o.recipe = f.recipe.slice(0, 40);
@@ -702,7 +783,7 @@ function mergeSettings(d){
   return s;
 }
 const state = {
-  tasks:[], ideas:[], events:[], points:[], weeks:[], pacts:[], jokers:[], spins:[], missions:[], courses:[], repas:[], commandes:[],
+  tasks:[], ideas:[], events:[], points:[], weeks:[], pacts:[], jokers:[], spins:[], missions:[], courses:[], repas:[], commandes:[], photos:[],
   settings: mergeSettings(null), loaded:{}, codes: null,
   mode:'connecting', canWrite:true
 };
@@ -1146,7 +1227,7 @@ const store = {
         state[c] = snap.docs.map(d => Object.assign({id: d.id}, d.data()));
         state.loaded[c] = true;
         renderAll();
-      }, c === 'commandes' ? (err => console.warn('commandes', err && err.code)) : onDbError);  // suivi de commande : facultatif, des règles pas encore à jour ne bloquent pas le reste
+      }, (c === 'commandes' || c === 'photos') ? (err => console.warn('commandes', err && err.code)) : onDbError);  // suivi de commande : facultatif, des règles pas encore à jour ne bloquent pas le reste
     });
     db.doc('settings/family').onSnapshot(snap => {
       applySettings(snap.exists ? snap.data() : null);
@@ -1655,12 +1736,26 @@ function groupByDate(evs){
 
 /* ---------- réglages ---------- */
 const memberColor = i => 'var(' + EXTRA_COLORS[i] + ')';
+// choix d'un avatar (animal, personne ou photo) et de sa couleur de fond, dans le formulaire des réglages
+function avatarPickerHtml(who, field, kind, defCol, label){
+  const cur = kind === 'photo' && photoOf(who) ? 'photo' : (isAvatarKind(kind) ? kind : 'fox'), ci = state.settings.avcol[who], col = avColorOf(who) || defCol;
+  const grid = list => '<div class="seg avgrid">' + list.map(a => '<label class="opt"><input type="radio" name="' + field + '" value="' + a + '"' + (cur === a ? ' checked' : '') + '><span title="' + esc(AVATAR_NAMES[a]) + '" style="padding:0 3px">' + avatar(who, 44, a, col) + '</span></label>').join('') + '</div>';
+  const ph = photoOf(who);
+  return '<details class="avpick" data-who="' + esc(who) + '"><summary><span class="avcur">' + avatar(who, 44, cur, col) + '</span><span>Avatar' + (label ? ' de ' + esc(label) : '') + ' <i class="muted">(toucher pour changer)</i></span></summary>' +
+    '<p class="sub">Animaux</p>' + grid(ANIMALS) + '<p class="sub">Personnes</p>' + grid(PEOPLE_AV) +
+    '<p class="sub">Photo</p><div class="seg"><label class="opt"><input type="radio" name="' + field + '" value="photo"' + (cur === 'photo' ? ' checked' : '') + (ph ? '' : ' disabled') + '><span title="Ma photo" style="padding:0 3px">' + (ph ? avatar(who, 44, 'photo', col) : '<span class="av" style="width:44px;height:44px;--pc:' + col + '"></span>') + '</span></label></div>' +
+    '<label class="fld"><span>' + (ph ? 'Changer la photo' : 'Ajouter une photo') + ' (visible seulement par la famille)</span><input type="file" accept="image/*" data-photo="' + esc(who) + '"></label>' +
+    (ph ? '<p style="margin:0 0 8px"><button type="button" class="btn small quiet" data-action="photoRemove" data-who="' + esc(who) + '">Retirer la photo</button></p>' : '') +
+    '<p class="sub">Couleur de fond</p><div class="seg" role="radiogroup" aria-label="Couleur de fond">' +
+    '<label class="opt"><input type="radio" name="avc_' + esc(who) + '" value="-1"' + (typeof ci === 'number' ? '' : ' checked') + '><span style="padding:6px 10px">Par défaut</span></label>' +
+    AV_COLORS.map((c, i) => '<label class="opt"><input type="radio" name="avc_' + esc(who) + '" value="' + i + '"' + (ci === i ? ' checked' : '') + '><span title="' + esc(c[1]) + '" style="padding:3px 6px"><i class="dot" style="--pc:' + c[0] + ';width:26px;height:26px"></i></span></label>').join('') + '</div></details>';
+}
 function memberRowHtml(m, i){
   const id = esc(m.id), col = memberColor(i);
-  const swatches = AVATARS.map(a => '<label class="opt"><input type="radio" name="mav_' + id + '" value="' + a + '"' + (m.avatar === a ? ' checked' : '') + '><span title="' + AVATAR_NAMES[a] + '" style="padding:0 6px">' + avatar(m.id, 48, a, col) + '</span></label>').join('');
+  const picker = avatarPickerHtml(m.id, 'mav_' + m.id, m.avatar, col);
   return '<div class="mrow" data-id="' + id + '" style="--pc:' + col + '">' +
     '<label class="fld"><span><i class="dot" style="--pc:' + col + '"></i>Prénom du membre</span><input type="text" name="mn_' + id + '" maxlength="24" autocomplete="off" value="' + esc(m.name) + '" placeholder="Ex. Papi"></label>' +
-    '<div class="fld"><span class="lab">Avatar</span><div class="seg">' + swatches + '</div></div>' +
+    picker +
     '<label class="check"><input type="checkbox" name="mon_' + id + '"' + (m.on ? ' checked' : '') + '><span>Afficher ce membre (décoché : masqué, l’historique reste)</span></label></div>';
 }
 function addMemberRow(){
@@ -1683,13 +1778,27 @@ function validationBoxHtml(){
     '<div class="fld"><span class="lab">Qui confirme ?</span>' + checks('valParent', activePeople().map(p => [p, pname(p), COLORS[p]]), v.parents) + '</div>' +
     '<div class="fld"><span class="lab">Confirmation automatique après</span>' + radios('valHours', VAL_HOURS.map(h => [String(h), valLabel(h)]), String(v.hours)) + '</div>';
 }
+// vignettes du sélecteur de palette : petit aperçu (fond, bandeau, carte, bouton) dans le mode actuellement affiché
+const BASE_LOOK = {name: 'Violet d’origine', hint: 'L’apparence habituelle',
+  light: {bg: '#f6f5fd', surface: '#ffffff', line: '#e8e6f5', primary: '#6c4cf1', g1: '#6c4cf1', g2: '#3d7bff'},
+  dark: {bg: '#14122a', surface: '#1f1c3b', line: '#302c58', primary: '#9a85ff', g1: '#7a5cff', g2: '#3d7bff'}};
+const isNight = () => ui.theme === 'dark' || (ui.theme !== 'light' && !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches));
+function paletteThumbs(){
+  const cur = PALETTES[ui.palette] ? ui.palette : 'violet', mode = isNight() ? 'dark' : 'light';
+  return PALETTE_KEYS.map(k => {
+    const d = k === 'violet' ? BASE_LOOK : PALETTES[k], t = d[mode];
+    return '<label class="opt pal-o"><input type="radio" name="palette" value="' + k + '"' + (cur === k ? ' checked' : '') + '><span class="pth-w"><span class="pth" style="background:' + t.bg + ';border-color:' + t.line + '" aria-hidden="true">' +
+      '<i class="pth-top" style="background:linear-gradient(135deg,' + t.g1 + ',' + t.g2 + ')"></i><i class="pth-card" style="background:' + t.surface + ';border-color:' + t.line + '"></i><i class="pth-btn" style="background:' + t.primary + '"></i></span>' +
+      '<b>' + esc(d.name) + '</b><small>' + esc(d.hint) + '</small></span></label>';
+  }).join('');
+}
 function settingsSheet(addNew){
   const s = state.settings;
   const body =
     '<p class="help">Les prénoms, les membres et la colonne de ta fille sont partagés avec toute la famille.</p>' +
     (store.backend === 'firebase' && state.mode === 'shared' ? '<div class="fld" id="codesBox">' + codesBoxHtml() + '</div>' : '') +
     ['a','b','c'].map(k => '<label class="fld"><span>' + (k === 'a' ? 'Premier prénom' : k === 'b' ? 'Deuxième prénom' : 'Troisième prénom') + '</span><input type="text" name="n_' + k + '" maxlength="24" autocomplete="off" value="' + esc(s.names[k]) + '"></label>').join('') +
-    activePeople().filter(p => BASE_PEOPLE.indexOf(p) >= 0).map(p => '<div class="fld"><span class="lab">Avatar de ' + esc(pname(p)) + '</span><div class="seg">' + AVATARS.map(a => '<label class="opt"><input type="radio" name="av_' + p + '" value="' + a + '"' + (s.avatars[p] === a ? ' checked' : '') + '><span title="' + AVATAR_NAMES[a] + '" style="padding:0 6px">' + avatar(p, 48, a) + '</span></label>').join('') + '</div></div>').join('') +
+    activePeople().filter(p => BASE_PEOPLE.indexOf(p) >= 0).map(p => avatarPickerHtml(p, 'av_' + p, s.avatars[p], COLORS[p], pname(p))).join('') +
     '<label class="check"><input type="checkbox" name="daughterOn"' + (s.daughterOn ? ' checked' : '') + '><span>Utiliser la colonne de ma fille</span></label>' +
     validationBoxHtml() +
     '<p class="sub">Autres membres de la famille</p>' +
@@ -1699,8 +1808,10 @@ function settingsSheet(addNew){
     '<label class="fld"><span>Récompense du défi</span><input type="text" name="collReward" maxlength="60" autocomplete="off" value="' + esc(s.collReward) + '"></label>' +
     '<div class="seg" style="margin:-6px 0 14px">' + ['Soirée pizza', 'Jeu de société', 'Sortie familiale'].map(r => '<button type="button" class="chip" data-action="rewardPreset" data-t="' + r + '">' + r + '</button>').join('') + '</div>' +
     '<p class="help" style="margin-bottom:4px">Sur cet appareil :</p>' +
-    '<div class="fld" style="margin-top:6px"><span class="lab">Thème</span>' + radios('theme', [['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']], ui.theme === 'light' || ui.theme === 'dark' ? ui.theme : 'auto') + '</div>' +
-    '<label class="check"><input type="checkbox" name="animOn"' + (ui.fx.anim ? ' checked' : '') + '><span>Animations et confettis</span></label>' +
+    '<div class="fld" style="margin-top:6px"><span class="lab">Apparence de l’application (sur cet appareil)</span><div class="seg pal" id="palBox" role="radiogroup" aria-label="Palette de couleurs">' + paletteThumbs() + '</div></div>' +
+    '<div class="fld"><span class="lab">Jour ou nuit</span>' + radios('theme', [['auto', 'Automatique'], ['light', 'Jour'], ['dark', 'Nuit']], ui.theme === 'light' || ui.theme === 'dark' ? ui.theme : 'auto') + '</div>' +
+    '<label class="check"><input type="checkbox" name="animOn"' + (ui.fx.anim ? ' checked' : '') + '><span>Animations et confettis (sur cet appareil)</span></label>' +
+    '<label class="check"><input type="checkbox" name="avAnimOn"' + (s.avAnim ? ' checked' : '') + '><span>Avatars animés : clin d’œil, sourire et petits sauts (pour toute la famille)</span></label>' +
     '<label class="check"><input type="checkbox" name="soundOn"' + (ui.fx.sound ? ' checked' : '') + '><span>Sons rigolos</span></label>' +
     '<p style="margin:0 0 8px"><button type="button" class="btn small" data-action="soundTest">Écouter un exemple</button></p>' +
     '<p style="margin:10px 0 0"><button type="button" class="btn small" data-action="reload">Actualiser l’app</button> <span class="help">Sur téléphone, tu peux aussi tirer la page vers le bas.</span></p>' +
@@ -1717,6 +1828,9 @@ function settingsSheet(addNew){
     ui.fx = {anim: f.elements.animOn.checked, sound: f.elements.soundOn.checked, chosen: true}; ui.theme = radio(f, 'theme') || 'auto'; applyTheme(); savePrefs();
     const goalV = Math.min(99, Math.max(1, parseInt(val(f, 'goal'), 10) || 20));
     const avatars = {}; BASE_PEOPLE.forEach(p => { avatars[p] = radio(f, 'av_' + p) || state.settings.avatars[p]; });
+    const avcol = Object.assign({}, state.settings.avcol);
+    everyone().concat($$('.mrow', f).map(r => r.dataset.id)).forEach(id => { const v = radio(f, 'avc_' + id); if (v !== '') { if (Number(v) >= 0) avcol[id] = Number(v); else delete avcol[id]; } });
+    const avAnim = f.elements.avAnimOn ? f.elements.avAnimOn.checked : state.settings.avAnim;
     const members = $$('.mrow', f).map((row, i) => { const id = row.dataset.id; return {id, name: val(f, 'mn_' + id) || (i === 0 ? 'Enfant 2' : 'Membre ' + (i + 1)), avatar: radio(f, 'mav_' + id) || DEFAULT_EXTRA_AVATARS[i % DEFAULT_EXTRA_AVATARS.length], on: f.elements['mon_' + id].checked}; });
     // seuls les parents (ou l'organisateur) modifient la validation ; pour les autres elle reste telle quelle
     let validation = state.settings.validation;
@@ -1724,7 +1838,7 @@ function settingsSheet(addNew){
       const parents = $$('input[name="valParent"]:checked', f).map(i => i.value);
       validation = {on: f.elements.valOn.checked, parents: parents.length ? parents : validation.parents, hours: Number(radio(f, 'valHours')) || validation.hours};
     }
-    return run(() => store.saveSettings({names, daughterOn: f.elements.daughterOn.checked, goal: goalV, collReward: val(f, 'collReward') || 'Soirée pizza', avatars, members, validation, favs: state.settings.favs}));
+    return run(() => store.saveSettings({names, daughterOn: f.elements.daughterOn.checked, goal: goalV, collReward: val(f, 'collReward') || 'Soirée pizza', avatars, members, validation, favs: state.settings.favs, avcol, avAnim}));
   });
   if (addNew) addMemberRow();
 }
@@ -1751,13 +1865,64 @@ function renderChrome(){
   const pt = $('#pageTitle'); if (pt) { const n = NAV.filter(x => x[0] === ui.view)[0]; pt.hidden = ui.view === 'home'; pt.textContent = n ? n[1] : ''; }
   renderNav();
 }
+/* ===== avatars animés : au repos (respiration, clignement) et sur événement (clin d'œil + sourire, petit saut avec étoiles) ===== */
+const avAnimOn = () => fxOn() && state.settings.avAnim !== false;
+const avActive = {};
+function avStars(el){
+  const r = el.getBoundingClientRect(), box = document.createElement('span');
+  box.className = 'av-stars'; box.setAttribute('aria-hidden', 'true');
+  box.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px';
+  box.innerHTML = [-1, 0, 1, -0.5, 0.5].map((d, i) => '<i style="--dx:' + Math.round(d * r.width * .6) + 'px;--sd:' + (i * 0.07) + 's">★</i>').join('');
+  document.body.appendChild(box); setTimeout(() => box.remove(), 1500);
+}
+function avApply(who, kind, el){
+  el.classList.add('smiling', kind === 'cheer' ? 'cheer' : 'wink');
+  setTimeout(() => el.classList.remove(kind === 'cheer' ? 'cheer' : 'wink'), kind === 'cheer' ? 950 : 1050);
+  setTimeout(() => el.classList.remove('smiling'), 1700);
+}
+// kind : 'wink' (clin d'œil et sourire) ou 'cheer' (saut et étoiles). Rien ne bouge si les animations sont coupées.
+function avReact(who, kind){
+  if (!avAnimOn()) return false;
+  const els = $$('.av[data-who="' + who + '"]').filter(e => e.offsetParent !== null);
+  if (!els.length) return false;
+  avActive[who] = {kind, until: Date.now() + 1700};
+  els.forEach(el => avApply(who, kind, el));
+  if (kind === 'cheer') avStars(els[0]);
+  return true;
+}
+// les écrans se redessinent souvent : une réaction en cours est remise sur les nouveaux avatars (sans étoiles en double)
+function avReapply(){
+  Object.keys(avActive).forEach(who => { const a = avActive[who]; if (a.until <= Date.now()) { delete avActive[who]; return; } $$('.av[data-who="' + who + '"]').forEach(el => { if (!el.classList.contains('smiling')) el.classList.add('smiling'); }); });
+}
+// événements : une fois chacun, d'après la comparaison avec ce que cet appareil a déjà vu (la première fois, on ne fait que mémoriser)
+function avatarWatch(){
+  document.documentElement.setAttribute('data-avanim', avAnimOn() ? 'on' : 'off');
+  if (!state.loaded.points || !state.loaded.jokers || state.mode === 'connecting') return;
+  const ppl = everyone(), cur = {pts: {}, tk: {}, jk: {}, ch: (ui.avSeen && ui.avSeen.ch ? ui.avSeen.ch.slice(-12) : [])};
+  ppl.forEach(who => { const lp = livePoints().filter(p => p.who === who); cur.pts[who] = lp.length; cur.tk[who] = Math.floor(totalPts(who) / 10); cur.jk[who] = state.jokers.filter(j => j.who === who).length; });
+  const wk = new Date().getDay() === 0 ? curWeek() : prevWeek();
+  const champs = championOf(wk).list.map(w => wk + ':' + w);
+  const first = !ui.avSeen, prev = ui.avSeen || {pts: {}, tk: {}, jk: {}, ch: []}, ev = [];
+  if (!first) {
+    ppl.forEach(who => {
+      if ((cur.tk[who] || 0) > (prev.tk[who] === undefined ? cur.tk[who] : prev.tk[who]) || (cur.jk[who] || 0) > (prev.jk[who] === undefined ? cur.jk[who] : prev.jk[who])) ev.push([who, 'cheer']);
+      else if ((cur.pts[who] || 0) > (prev.pts[who] === undefined ? cur.pts[who] : prev.pts[who])) ev.push([who, 'wink']);
+    });
+    champs.forEach(k => { if (prev.ch.indexOf(k) < 0) ev.push([k.split(':')[1], 'cheer']); });
+  }
+  champs.forEach(k => { if (cur.ch.indexOf(k) < 0) cur.ch.push(k); });
+  if (first || JSON.stringify(cur) !== JSON.stringify(prev)) { ui.avSeen = cur; savePrefs(); }
+  const done = {};
+  ev.forEach(e => { if (!done[e[0]]) { done[e[0]] = 1; avReact(e[0], e[1]); } });
+  avReapply();
+}
 function renderAll(){
   if (VIEWS.indexOf(ui.view) < 0) ui.view = 'home';
   renderChrome();
   const r = {home: renderHome, tasks: renderTasks, fun: renderChallenges, wheel: renderWheel, bonus: renderBonus, family: renderFamily, history: renderHistory, cal: renderCal, shop: renderShop, meals: renderMeals};
   r[ui.view]();
   renderGate(); ensureCodes();
-  finalizeWeeks(); maybeCelebrate(); openDeepLate(); noteConfirmed();
+  finalizeWeeks(); maybeCelebrate(); openDeepLate(); noteConfirmed(); avatarWatch();
 }
 function setView(v){ if (v === 'meals') mealsScroll = true; ui.view = v; savePrefs(); renderAll(); window.scrollTo(0, 0); }
 
@@ -2247,20 +2412,82 @@ function jokerItems(){
 }
 
 /* ===== refonte : avatars, niveaux, illustrations ===== */
-const AVATARS = ['fox','cat','owl','bear','rabbit','panda'];
-const AVATAR_NAMES = {fox:'Renard', cat:'Chat', owl:'Hibou', bear:'Ours', rabbit:'Lapin', panda:'Panda'};
-const FACES = {
-  fox: '<polygon points="10,9 22,19 9,26" fill="#e8741f"/><polygon points="38,9 26,19 39,26" fill="#e8741f"/><ellipse cx="24" cy="29" rx="14" ry="12.5" fill="#f5a04a"/><path d="M10.5 31c4 2 8 8.5 13.5 8.5S33.5 33 37.5 31c-3.5-1-8 1.5-13.5 1.5S14 30 10.5 31z" fill="#fff"/><circle cx="18" cy="26" r="1.9" fill="#2b2140"/><circle cx="30" cy="26" r="1.9" fill="#2b2140"/><ellipse cx="24" cy="32" rx="2.4" ry="1.8" fill="#2b2140"/>',
-  cat: '<polygon points="10,8 21,17 9,25" fill="#7b7a96"/><polygon points="38,8 27,17 39,25" fill="#7b7a96"/><ellipse cx="24" cy="29" rx="14.5" ry="12.5" fill="#9b9ab5"/><circle cx="18" cy="27" r="2" fill="#2b2140"/><circle cx="30" cy="27" r="2" fill="#2b2140"/><path d="M22 32l2 2 2-2z" fill="#ff8fa3"/><path d="M8 31h8M8 34l8-1.5M40 31h-8M40 34l-8-1.5" stroke="#fff" stroke-width="1" fill="none"/>',
-  owl: '<polygon points="12,9 20,15 11,20" fill="#8a5a3c"/><polygon points="36,9 28,15 37,20" fill="#8a5a3c"/><ellipse cx="24" cy="28" rx="14" ry="14" fill="#a8744f"/><circle cx="17.5" cy="25" r="6" fill="#fff"/><circle cx="30.5" cy="25" r="6" fill="#fff"/><circle cx="17.5" cy="25" r="2.6" fill="#2b2140"/><circle cx="30.5" cy="25" r="2.6" fill="#2b2140"/><polygon points="24,28 21.5,33 26.5,33" fill="#ffc83d"/>',
-  bear: '<circle cx="12" cy="13" r="5.5" fill="#8a5a3c"/><circle cx="36" cy="13" r="5.5" fill="#8a5a3c"/><circle cx="24" cy="28" r="14" fill="#a8744f"/><ellipse cx="24" cy="33" rx="6.5" ry="5" fill="#f1d9bd"/><circle cx="18" cy="25" r="1.9" fill="#2b2140"/><circle cx="30" cy="25" r="1.9" fill="#2b2140"/><ellipse cx="24" cy="31" rx="2.2" ry="1.6" fill="#2b2140"/>',
-  rabbit: '<ellipse cx="17" cy="11" rx="4" ry="9" fill="#fff"/><ellipse cx="31" cy="11" rx="4" ry="9" fill="#fff"/><ellipse cx="17" cy="11" rx="2" ry="6.5" fill="#ffb3c1"/><ellipse cx="31" cy="11" rx="2" ry="6.5" fill="#ffb3c1"/><ellipse cx="24" cy="30" rx="13.5" ry="12" fill="#fff"/><circle cx="18.5" cy="28" r="1.9" fill="#2b2140"/><circle cx="29.5" cy="28" r="1.9" fill="#2b2140"/><ellipse cx="24" cy="33" rx="2" ry="1.5" fill="#ff8fa3"/>',
-  panda: '<circle cx="11.5" cy="13" r="5.5" fill="#2b2140"/><circle cx="36.5" cy="13" r="5.5" fill="#2b2140"/><circle cx="24" cy="28" r="14" fill="#fff"/><ellipse cx="17.5" cy="26" rx="4" ry="5" fill="#2b2140" transform="rotate(-20 17.5 26)"/><ellipse cx="30.5" cy="26" rx="4" ry="5" fill="#2b2140" transform="rotate(20 30.5 26)"/><circle cx="17.5" cy="26" r="1.3" fill="#fff"/><circle cx="30.5" cy="26" r="1.3" fill="#fff"/><ellipse cx="24" cy="33" rx="2.2" ry="1.6" fill="#2b2140"/>'
+// 12 animaux et 10 personnes dessinés en SVG (aucun fichier). Les yeux portent la classe « ey » (clignement, clin d'œil) ;
+// le sourire et les joues (« smile », « cheek ») sont cachés tant qu'un avatar ne réagit pas.
+const INK = '#2b2140';
+const eye = (x, y, r, n, c) => '<circle class="ey e' + n + '" cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + (c || INK) + '"/>';
+const eyes2 = (x1, x2, y, r, c) => eye(x1, y, r, 1, c) + eye(x2, y, r, 2, c);
+const smileArt = (y, c) => '<ellipse class="cheek" cx="14.5" cy="' + (y - 1.5) + '" rx="2.6" ry="1.7" fill="#ff7f9a"/><ellipse class="cheek" cx="33.5" cy="' + (y - 1.5) + '" rx="2.6" ry="1.7" fill="#ff7f9a"/>' +
+  '<path class="smile" d="M19.5 ' + y + 'q4.5 5 9 0" fill="' + (c || '#fff') + '" stroke="' + INK + '" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>';
+const AVATAR_ART = {
+  fox: '<polygon points="10,9 22,19 9,26" fill="#e8741f"/><polygon points="38,9 26,19 39,26" fill="#e8741f"/><ellipse cx="24" cy="29" rx="14" ry="12.5" fill="#f5a04a"/><path d="M10.5 31c4 2 8 8.5 13.5 8.5S33.5 33 37.5 31c-3.5-1-8 1.5-13.5 1.5S14 30 10.5 31z" fill="#fff"/>' + eyes2(18, 30, 26, 1.9) + '<ellipse cx="24" cy="32" rx="2.4" ry="1.8" fill="' + INK + '"/>' + smileArt(35),
+  cat: '<polygon points="10,8 21,17 9,25" fill="#7b7a96"/><polygon points="38,8 27,17 39,25" fill="#7b7a96"/><ellipse cx="24" cy="29" rx="14.5" ry="12.5" fill="#9b9ab5"/>' + eyes2(18, 30, 27, 2) + '<path d="M22 32l2 2 2-2z" fill="#ff8fa3"/><path d="M8 31h8M8 34l8-1.5M40 31h-8M40 34l-8-1.5" stroke="#fff" stroke-width="1" fill="none"/>' + smileArt(36),
+  owl: '<polygon points="12,9 20,15 11,20" fill="#8a5a3c"/><polygon points="36,9 28,15 37,20" fill="#8a5a3c"/><ellipse cx="24" cy="28" rx="14" ry="14" fill="#a8744f"/><circle cx="17.5" cy="25" r="6" fill="#fff"/><circle cx="30.5" cy="25" r="6" fill="#fff"/>' + eyes2(17.5, 30.5, 25, 2.6) + '<polygon points="24,28 21.5,32 26.5,32" fill="#f2a31b"/>' + smileArt(37),
+  bear: '<circle cx="12" cy="13" r="5.5" fill="#8a5a3c"/><circle cx="36" cy="13" r="5.5" fill="#8a5a3c"/><circle cx="24" cy="28" r="14" fill="#a8744f"/><ellipse cx="24" cy="33" rx="6.5" ry="5" fill="#f1d9bd"/>' + eyes2(18, 30, 25, 1.9) + '<ellipse cx="24" cy="31" rx="2.2" ry="1.6" fill="' + INK + '"/>' + smileArt(34),
+  rabbit: '<ellipse cx="17" cy="11" rx="4" ry="9" fill="#fff"/><ellipse cx="31" cy="11" rx="4" ry="9" fill="#fff"/><ellipse cx="17" cy="11" rx="2" ry="6.5" fill="#ffb3c1"/><ellipse cx="31" cy="11" rx="2" ry="6.5" fill="#ffb3c1"/><ellipse cx="24" cy="30" rx="13.5" ry="12" fill="#fff"/>' + eyes2(18.5, 29.5, 28, 1.9) + '<ellipse cx="24" cy="32" rx="1.8" ry="1.3" fill="#ff8fa3"/>' + smileArt(35),
+  panda: '<circle cx="11.5" cy="13" r="5.5" fill="' + INK + '"/><circle cx="36.5" cy="13" r="5.5" fill="' + INK + '"/><circle cx="24" cy="28" r="14" fill="#fff"/><ellipse cx="17.5" cy="26" rx="4" ry="5" fill="' + INK + '" transform="rotate(-20 17.5 26)"/><ellipse cx="30.5" cy="26" rx="4" ry="5" fill="' + INK + '" transform="rotate(20 30.5 26)"/>' + eyes2(17.5, 30.5, 26, 1.3, '#fff') + '<ellipse cx="24" cy="32" rx="2.2" ry="1.6" fill="' + INK + '"/>' + smileArt(35),
+  dog: '<ellipse cx="10.5" cy="23" rx="5.5" ry="10" fill="#8a5a3c" transform="rotate(14 10.5 23)"/><ellipse cx="37.5" cy="23" rx="5.5" ry="10" fill="#8a5a3c" transform="rotate(-14 37.5 23)"/><ellipse cx="24" cy="28" rx="13.5" ry="13" fill="#e9c9a0"/><ellipse cx="24" cy="21" rx="3.5" ry="5" fill="#8a5a3c" opacity=".35"/><ellipse cx="24" cy="33.5" rx="7" ry="5.5" fill="#fff4e3"/>' + eyes2(18, 30, 25, 2) + '<ellipse cx="24" cy="31" rx="2.8" ry="2" fill="' + INK + '"/>' + smileArt(35.5),
+  penguin: '<ellipse cx="24" cy="28" rx="14" ry="14" fill="#2f3e5c"/><ellipse cx="24" cy="31" rx="10.5" ry="10.5" fill="#fff"/><ellipse cx="17" cy="24" rx="4.2" ry="4.8" fill="#fff"/><ellipse cx="31" cy="24" rx="4.2" ry="4.8" fill="#fff"/>' + eyes2(17.5, 30.5, 25, 1.9) + '<polygon points="24,28 20.5,31.5 27.5,31.5" fill="#f5a623"/>' + smileArt(36),
+  lion: '<circle cx="24" cy="27" r="17" fill="#c9701a"/><circle cx="12" cy="14" r="3.5" fill="#f5b04a"/><circle cx="36" cy="14" r="3.5" fill="#f5b04a"/><circle cx="24" cy="28" r="12.5" fill="#f7c76a"/><ellipse cx="24" cy="33" rx="6" ry="4.6" fill="#fff0c8"/>' + eyes2(18.5, 29.5, 26, 1.9) + '<path d="M21.8 30.5h4.4l-2.2 2.4z" fill="#8a4a1c"/>' + smileArt(35.5),
+  frog: '<circle cx="15" cy="17" r="6.5" fill="#6cc24a"/><circle cx="33" cy="17" r="6.5" fill="#6cc24a"/><ellipse cx="24" cy="29" rx="15" ry="12" fill="#7ed957"/><circle cx="15" cy="17" r="4.4" fill="#fff"/><circle cx="33" cy="17" r="4.4" fill="#fff"/>' + eyes2(15, 33, 17, 2.4) + '<circle cx="21.5" cy="28" r=".9" fill="#3a8a2a"/><circle cx="26.5" cy="28" r=".9" fill="#3a8a2a"/><path d="M12 32q12 6 24 0" fill="none" stroke="#3a8a2a" stroke-width="1.4" stroke-linecap="round"/>' + smileArt(36),
+  koala: '<circle cx="9.5" cy="17" r="7.5" fill="#9aa0ae"/><circle cx="38.5" cy="17" r="7.5" fill="#9aa0ae"/><circle cx="9.5" cy="17" r="4.2" fill="#f3c9d2"/><circle cx="38.5" cy="17" r="4.2" fill="#f3c9d2"/><ellipse cx="24" cy="29" rx="13.5" ry="12.5" fill="#b8bdc9"/>' + eyes2(18, 30, 26, 1.9) + '<ellipse cx="24" cy="30.5" rx="4" ry="5" fill="#3b3550"/>' + smileArt(37),
+  monkey: '<circle cx="9.5" cy="26" r="5.5" fill="#8a5a3c"/><circle cx="38.5" cy="26" r="5.5" fill="#8a5a3c"/><circle cx="9.5" cy="26" r="3" fill="#f1d3b0"/><circle cx="38.5" cy="26" r="3" fill="#f1d3b0"/><ellipse cx="24" cy="27" rx="13.5" ry="13.5" fill="#8a5a3c"/><path d="M13 24c0-5 5-7 11-5 6-2 11 0 11 5 0 5-3 7-6 7-3 0-3-2-5-2s-2 2-5 2c-3 0-6-2-6-7z" fill="#f1d3b0"/><ellipse cx="24" cy="33.5" rx="7.5" ry="5.5" fill="#f1d3b0"/>' + eyes2(19, 29, 25, 1.9) + '<ellipse cx="22.4" cy="31" rx=".8" ry="1" fill="#8a5a3c"/><ellipse cx="25.6" cy="31" rx=".8" ry="1" fill="#8a5a3c"/>' + smileArt(35.5)
 };
+// personnes : buste, cheveux (derrière puis devant), traits communs
+function human(o){
+  const sk = o.skin, dk = o.skinDk || 'rgba(0,0,0,.18)', hair = o.hair || '#3b2a20', style = o.style || 'short';
+  let back = '', front = '';
+  if (style === 'long') { back = '<path d="M10.5 28c-1-11 5-17.5 13.5-17.5S38.5 17 37.5 28c0 7 1 11 3.5 14H7c2.5-3 3.5-7 3.5-14z" fill="' + hair + '"/>'; front = '<path d="M11.5 25c1-8 6-11.5 12.5-11.5s11.500 3.500 12.500 11.500c-4-1-6-4.500-8-7.500-3 3-10 5-17 7.500z" fill="' + hair + '"/>'; }
+  if (style === 'short') front = '<path d="M11.5 24.500c0-8 5-12 12.500-12s12.500 4 12.500 12c-3-1-6-3.500-8-6-4 3-11 5-17 6z" fill="' + hair + '"/>';
+  if (style === 'bob') { back = '<path d="M10 33c-2-14 3-22 14-22s16 8 14 22c-1 2-3 2-4 0V25H14v8c-1 2-3 2-4 0z" fill="' + hair + '"/>'; front = '<path d="M11.5 23c1-7 6-10.500 12.500-10.500S35.500 16 36.500 23c-6-1-18-1-25 0z" fill="' + hair + '"/>'; }
+  if (style === 'curly') { back = [[12, 17], [18, 12.500], [24, 11], [30, 12.500], [36, 17], [10, 24], [38, 24]].map(c => '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="5.500" fill="' + hair + '"/>').join(''); front = '<path d="M13 21c1-4 5-6.500 11-6.500s10 2.500 11 6.500c-4-1.500-7-1.500-11-1.500s-7 0-11 1.500z" fill="' + hair + '"/>'; }
+  if (style === 'bun') { back = '<circle cx="24" cy="9.500" r="5" fill="' + hair + '"/>'; front = '<path d="M11.500 24c0-8 5-12 12.500-12s12.500 4 12.500 12c-4-1-8-3-12.500-3s-8 2-12.500 3z" fill="' + hair + '"/>'; }
+  if (style === 'bald') back = '<path d="M11 27c-1-1-1.500-3-.500-5 .5 2 1.500 3 2.500 3zM37 27c1-1 1.500-3 .500-5-.500 2-1.500 3-2.500 3z" fill="' + hair + '"/>';
+  if (style === 'pigtails') { back = '<circle cx="9.500" cy="25" r="5" fill="' + hair + '"/><circle cx="38.500" cy="25" r="5" fill="' + hair + '"/>'; front = '<path d="M11.500 24c0-8 5-12 12.500-12s12.500 4 12.500 12c-3-1.500-6-4-8-6.500-4 3-11 5-17 6.500z" fill="' + hair + '"/><circle cx="12" cy="20.500" r="1.800" fill="#ff7f9a"/><circle cx="36" cy="20.500" r="1.800" fill="#ff7f9a"/>'; }
+  if (style === 'side') front = '<path d="M11.500 24.500c0-8.500 5-12.500 12.500-12.500s12.500 4 12.500 11.500c-1-2-2-3.500-4-4.500-5 1.500-14 1-21 5.500z" fill="' + hair + '"/>';
+  if (style === 'scarf') { back = '<path d="M9 30c-1-13 5-20 15-20s16 7 15 20c0 6 1 9 2 12H7c1-3 2-6 2-12z" fill="' + o.scarf + '"/>'; front = '<path d="M12 23.500c1-6.500 5-9.500 12-9.500s11 3 12 9.500c-8 2.500-16 2.500-24 0z" fill="' + o.scarf + '"/><path d="M12 24.500c8 2 16 2 24 0" fill="none" stroke="rgba(0,0,0,.15)" stroke-width="1"/>'; }
+  const shirt = '<path d="M7 44c1-7 7-9.500 17-9.500S40 37 41 44z" fill="' + (o.shirt || '#6c4cf1') + '"/>';
+  const neck = '<rect x="20.500" y="34" width="7" height="6" rx="2" fill="' + sk + '"/><path d="M20.500 36.500h7v1.500c-2.500 1-4.500 1-7 0z" fill="' + dk + '" opacity=".6"/>';
+  const head = '<ellipse cx="24" cy="27" rx="11.500" ry="12.500" fill="' + sk + '"/><circle cx="12.500" cy="28" r="2" fill="' + sk + '"/><circle cx="35.500" cy="28" r="2" fill="' + sk + '"/>';
+  const feat = eyes2(19.500, 28.500, 27, 1.700) + '<path d="M24 28.500v2.800" stroke="' + dk + '" stroke-width="1" stroke-linecap="round" fill="none"/><path d="M21 33.500q3 1.800 6 0" stroke="' + INK + '" stroke-width="1.300" stroke-linecap="round" fill="none"/>' +
+    (o.freckles ? '<g fill="#b5714a" opacity=".7"><circle cx="17.500" cy="31" r=".6"/><circle cx="19.500" cy="32" r=".6"/><circle cx="28.500" cy="32" r=".6"/><circle cx="30.500" cy="31" r=".6"/></g>' : '');
+  const extras = (o.beard ? '<path d="M13 30c0 8 4 11.500 11 11.500S35 38 35 30c-2 3-5 5-11 5s-9-2-11-5z" fill="' + hair + '"/><path d="M21 33.500q3 1.800 6 0" stroke="' + INK + '" stroke-width="1.300" stroke-linecap="round" fill="none"/>' : '') +
+    (o.mustache ? '<path d="M19.500 32.200c2-1.600 3.500-.8 4.500 0 1-.8 2.500-1.600 4.500 0-1 1.800-3 1.800-4.500.8-1.500 1-3.500 1-4.500-.8z" fill="' + hair + '"/>' : '') +
+    (o.glasses ? '<g fill="none" stroke="' + INK + '" stroke-width="1.100"><circle cx="19.500" cy="27" r="3.600"/><circle cx="28.500" cy="27" r="3.600"/><path d="M23.100 27h1.800"/></g>' : '');
+  return back + shirt + neck + head + (style === 'scarf' ? '' : '') + feat + extras + front + smileArt(34.500, '#fff');
+}
+const HUMANS = {
+  h1: {name: 'Fille cheveux longs', skin: '#f6d2b6', hair: '#7a4a2a', style: 'long', shirt: '#ff6f61'},
+  h2: {name: 'Garçon blond', skin: '#f6d2b6', hair: '#e8b94a', style: 'short', shirt: '#3d7bff'},
+  h3: {name: 'Femme au carré', skin: '#d9a47a', hair: '#1f1a2e', style: 'bob', shirt: '#18bfae'},
+  h4: {name: 'Homme à la barbe', skin: '#a8714b', hair: '#1f1a2e', style: 'short', beard: true, shirt: '#f2a31b'},
+  h5: {name: 'Mamie à lunettes', skin: '#f3cfb4', hair: '#c9ccd6', style: 'bun', glasses: true, shirt: '#d64fc0'},
+  h6: {name: 'Papi à moustache', skin: '#f0c7a8', hair: '#d9dbe3', style: 'bald', mustache: true, glasses: true, shirt: '#7fb82a'},
+  h7: {name: 'Enfant frisé', skin: '#7a4a32', hair: '#1f1a2e', style: 'curly', shirt: '#6c4cf1'},
+  h8: {name: 'Femme au foulard', skin: '#e2b48e', hair: '#1f1a2e', style: 'scarf', scarf: '#18a9d6', shirt: '#e0709a'},
+  h9: {name: 'Homme à lunettes', skin: '#e8bc98', hair: '#3b2a20', style: 'side', glasses: true, shirt: '#2f3e5c'},
+  h10: {name: 'Rousse à couettes', skin: '#f8d9c4', hair: '#d8602a', style: 'pigtails', freckles: true, shirt: '#ffc83d'}
+};
+Object.keys(HUMANS).forEach(k => { AVATAR_ART[k] = human(HUMANS[k]); });
+const ANIMALS = ['fox', 'cat', 'owl', 'bear', 'rabbit', 'panda', 'dog', 'penguin', 'lion', 'frog', 'koala', 'monkey'];
+const PEOPLE_AV = Object.keys(HUMANS);
+const AVATARS = ANIMALS.concat(PEOPLE_AV);
+const AVATAR_NAMES = {fox: 'Renard', cat: 'Chat', owl: 'Hibou', bear: 'Ours', rabbit: 'Lapin', panda: 'Panda', dog: 'Chien', penguin: 'Manchot', lion: 'Lion', frog: 'Grenouille', koala: 'Koala', monkey: 'Singe'};
+PEOPLE_AV.forEach(k => { AVATAR_NAMES[k] = HUMANS[k].name; });
+const isAvatarKind = k => AVATARS.indexOf(k) >= 0;
+// couleurs de fond au choix (le défaut reste la couleur du membre)
+const AV_COLORS = [['#ff6f61', 'Corail'], ['#f2a31b', 'Soleil'], ['#7fb82a', 'Citron vert'], ['#18bfae', 'Menthe'], ['#3d7bff', 'Ciel'], ['#18a9d6', 'Océan'], ['#6c4cf1', 'Violet'], ['#e0709a', 'Rose'], ['#d64fc0', 'Prune'], ['#a9774d', 'Noisette']];
+const avColorOf = who => { const i = state.settings.avcol && state.settings.avcol[who]; return typeof i === 'number' && AV_COLORS[i] ? AV_COLORS[i][0] : ''; };
+const PHOTO_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]{20,}$/;
+const photoOf = who => { const d = state.photos.filter(x => x.id === who)[0]; return d && typeof d.img === 'string' && PHOTO_RE.test(d.img) ? d.img : ''; };
 function avatar(who, size, kind, color){
   const s = size || 40;
-  const k = kind || (state.settings.avatars && state.settings.avatars[who]) || 'fox';
-  return '<span class="av" style="--pc:' + (color || COLORS[who] || COLORS.all) + ';width:' + s + 'px;height:' + s + 'px"><svg viewBox="5 6 38 38" aria-hidden="true"><circle cx="24" cy="24" r="24" style="fill:var(--pc)"/>' + (FACES[k] || FACES.fox) + '</svg></span>';
+  let k = kind || (state.settings.avatars && state.settings.avatars[who]) || 'fox';
+  const col = color || avColorOf(who) || COLORS[who] || COLORS.all, d = '--d:-' + ((who || 'x').split('').reduce((a, c) => a + c.charCodeAt(0), 0) % 50) / 10 + 's';
+  const ph = k === 'photo' ? photoOf(who) : '';
+  if (ph) return '<span class="av photo" data-who="' + esc(who) + '" style="--pc:' + col + ';width:' + s + 'px;height:' + s + 'px;' + d + '"><img src="' + ph + '" alt="" draggable="false"></span>';
+  if (!AVATAR_ART[k]) k = 'fox';
+  return '<span class="av" data-who="' + esc(who) + '" style="--pc:' + col + ';width:' + s + 'px;height:' + s + 'px;' + d + '"><svg viewBox="5 6 38 38" aria-hidden="true"><circle cx="24" cy="24" r="24" style="fill:var(--pc)"/>' + AVATAR_ART[k] + '</svg></span>';
 }
 
 const LEVEL_STEP = 20;
@@ -3257,7 +3484,7 @@ const favIndex = name => state.settings.favs.findIndex(f => plain(f.name) === pl
 function saveFavs(favs){
   const st = state.settings;
   return run(() => store.saveSettings({names: {a: st.names.a, b: st.names.b, c: st.names.c}, daughterOn: st.daughterOn, goal: st.goal, collReward: st.collReward,
-    avatars: {a: st.avatars.a, b: st.avatars.b, c: st.avatars.c}, members: st.members, validation: st.validation, favs}));
+    avatars: {a: st.avatars.a, b: st.avatars.b, c: st.avatars.c}, members: st.members, validation: st.validation, favs, avcol: st.avcol, avAnim: st.avAnim}));
 }
 // avertissement doux : le même plat est déjà prévu tout près (jamais bloquant)
 function repeatMsg(name, recipe, date, slot){
@@ -3479,6 +3706,7 @@ document.addEventListener('click', ev => {
     case 'shopShare': { const t = shopText(); if (t && navigator.share) navigator.share({title: 'Courses', text: t}).catch(() => {}); break; }
     case 'shopDriveSetup': driveSheet(); break;
     case 'shopMemo': memoSheet(); break;
+    case 'photoRemove': { const w = el.dataset.who; if (w && state.canWrite && photoOf(w)) run(() => store.remove('photos', w)).then(ok => { if (ok) { toast('Photo retirée.'); const f = $('#sheetForm'), r = f && f.querySelector('.avpick[data-who="' + w + '"] input[value="photo"]'); if (r) { r.disabled = true; if (r.checked) { r.checked = false; const fb = f.querySelector('.avpick[data-who="' + w + '"] input[value="fox"]'); if (fb) fb.checked = true; } } renderAll(); } }); break; }
     case 'memoCopy': { const t = memoText(); savePrefs(); if (t && navigator.clipboard) navigator.clipboard.writeText(t).then(() => toast('Mémo copié : colle-le dans ton drive.'), () => toast('Copie impossible.')); else toast('Copie impossible sur cet appareil.'); break; }
     case 'shopOrder': orderStart(); break;
     case 'orderSearch': {
@@ -3564,6 +3792,28 @@ document.addEventListener('click', ev => {
 ['online', 'offline'].forEach(ev => window.addEventListener(ev, () => { renderChrome(); if (ev === 'online') toast('De retour en ligne.'); }));
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && sheet) closeSheet(); });
 // une liste collée (plusieurs lignes) devient plusieurs articles : un champ de texte simple supprimerait les retours à la ligne
+// toucher un avatar : clin d'œil et sourire
+document.addEventListener('click', ev => {
+  const a = ev.target && ev.target.closest && ev.target.closest('.av[data-who]');
+  if (a && !a.classList.contains('wink') && !a.closest('.avpick')) avReact(a.dataset.who, 'wink');
+});
+// photo d'un membre : réduite à 96 px (JPEG) puis gardée dans la collection « photos », visible seulement par le foyer
+async function photoPick(who, file){
+  if (!file || !/^image\//.test(file.type) || !state.canWrite) return;
+  try {
+    const bmp = await createImageBitmap(file), c = document.createElement('canvas'); c.width = c.height = 96;
+    const side = Math.min(bmp.width, bmp.height), g = c.getContext('2d');
+    g.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, 96, 96);
+    let url = c.toDataURL('image/jpeg', 0.8); if (url.length > 18000) url = c.toDataURL('image/jpeg', 0.5);
+    if (!PHOTO_RE.test(url) || url.length > 20000) { toast('Cette photo est trop lourde : essaie-en une autre.'); return; }
+    const ok = await run(() => store.set('photos', who, {img: url, at: Date.now()}));
+    if (ok) {
+      toast('Photo enregistrée : elle est visible par la famille seulement.');
+      const f = $('#sheetForm'), r = f && f.querySelector('.avpick[data-who="' + who + '"] input[value="photo"]');
+      if (r) { r.disabled = false; r.checked = true; }
+    }
+  } catch(e) { toast('Impossible de lire cette photo.'); }
+}
 document.addEventListener('paste', ev => {
   if (!ev.target || !ev.target.form || ev.target.form.id !== 'shopForm') return;
   const t = (ev.clipboardData && ev.clipboardData.getData('text')) || '';
@@ -3571,6 +3821,11 @@ document.addEventListener('paste', ev => {
 });
 document.addEventListener('input', ev => { if (sheet && sheet.meal && ev.target && ev.target.name === 'name' && ev.target.form && ev.target.form.id === 'sheetForm') mealRefresh(); });
 document.addEventListener('change', ev => {
+  if (ev.target && (ev.target.name === 'palette' || ev.target.name === 'theme') && ev.target.form && ev.target.form.id === 'sheetForm' && $('#palBox')) {
+    if (ev.target.name === 'palette') ui.palette = ev.target.value === 'violet' ? '' : ev.target.value; else ui.theme = ev.target.value;
+    applyTheme(); savePrefs(); $('#palBox').innerHTML = paletteThumbs(); return;
+  }
+  if (ev.target && ev.target.dataset && ev.target.dataset.photo && ev.target.files) { photoPick(ev.target.dataset.photo, ev.target.files[0]); ev.target.value = ''; return; }
   if (ev.target && ev.target.name === 'notifcat') {  // réglage immédiat : décoché = type coupé sur cet appareil
     ui.notifMute = $$('input[name="notifcat"]').filter(i => !i.checked).map(i => i.value); savePrefs(); push.setMute(); return;
   } if (sheet && sheet.recipe && ev.target && ev.target.form && ev.target.form.id === 'sheetForm') recipeRefresh();

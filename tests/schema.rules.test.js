@@ -69,6 +69,16 @@ const t = async (nom, fn) => { try { await fn(); ok++; console.log('OK  ' + nom)
   await bad('article : produit habituel de 5000 caractères', 'courses', 'c11', Object.assign({}, co, { product: 'x'.repeat(5000) }));
   await bad('article : unité de 50 caractères', 'courses', 'c12', Object.assign({}, co, { unit: 'x'.repeat(50) }));
 
+  // ----- photos des membres
+  const jpg = 'data:image/jpeg;base64,' + 'A'.repeat(4000);
+  await good('photo d\'un membre', 'photos', 'c', { img: jpg, at: now });
+  await good('photo d\'un membre supplémentaire', 'photos', 'm1x', { img: jpg });
+  await bad('photo : identifiant qui n\'est pas un profil', 'photos', 'n-importe-qui', { img: jpg });
+  await bad('photo : trop lourde (30 000 caractères)', 'photos', 'a', { img: 'data:image/jpeg;base64,' + 'A'.repeat(30000) });
+  await bad('photo : pas une image JPEG (script)', 'photos', 'a', { img: 'data:text/html;base64,PHNjcmlwdD4=' });
+  await bad('photo : champ inconnu', 'photos', 'a', { img: jpg, nom: 'Léa' });
+  await bad('photo : sans image', 'photos', 'a', { at: now });
+
   // ----- commandes au drive (suivi : panier en cours, payée, reçue)
   const cmd = { status: 'cart', startedAt: now, by: 'a', drive: 'E.Leclerc', count: 0 };
   await good('commande : panier en cours', 'commandes', 'o1', cmd);
@@ -114,6 +124,9 @@ const t = async (nom, fn) => { try { await fn(); ok++; console.log('OK  ' + nom)
   await bad('réglages : 6 membres supplémentaires', 'settings', 'family', Object.assign({}, fam, { members: Array.from({ length: 6 }, (_, i) => ({ id: 'm' + i + 'xx', name: 'x', avatar: 'cat', on: true })) }));
   await bad('réglages : champ inconnu', 'settings', 'family', Object.assign({}, fam, { admin: true }));
   await good('réglages avec plats favoris', 'settings', 'family', Object.assign({}, fam, { favs: [{ name: 'Lasagnes', items: ['Boeuf 500 g'], recipe: 'lasagnes' }] }));
+  await good('réglages avec couleurs d\'avatars et animation', 'settings', 'family', Object.assign({}, fam, { avcol: { a: 3, b: 7 }, avAnim: false }));
+  await bad('réglages : avAnim en texte', 'settings', 'family', Object.assign({}, fam, { avAnim: 'oui' }));
+  await bad('réglages : 9 couleurs d\'avatars', 'settings', 'family', Object.assign({}, fam, { avcol: Object.fromEntries(Array.from({ length: 9 }, (_, i) => ['k' + i, 1])) }));
   await bad('réglages : 21 plats favoris', 'settings', 'family', Object.assign({}, fam, { favs: Array.from({ length: 21 }, (_, i) => ({ name: 'p' + i, items: [] })) }));
   await bad('réglages : document inconnu', 'settings', 'autre', { a: 1 });
   await good('codes personnels (création du foyer)', 'settings', 'codes', { admin: 'a', codes: { a: 'ABC234', b: 'DEF567', c: 'GHJ789' } });
