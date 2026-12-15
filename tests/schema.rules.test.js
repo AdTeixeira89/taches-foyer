@@ -61,11 +61,31 @@ const t = async (nom, fn) => { try { await fn(); ok++; console.log('OK  ' + nom)
   await bad('article : quantité énorme', 'courses', 'c3', Object.assign({}, co, { times: 1e9 }));
   await bad('article : nom trop long', 'courses', 'c4', Object.assign({}, co, { name: 'x'.repeat(101) }));
   await bad('article : champ inconnu', 'courses', 'c5', Object.assign({}, co, { prix: 3 }));
+  await good('article avec quantité, unité et produit habituel', 'courses', 'c6', Object.assign({}, co, { qty: 500, unit: 'g', product: 'Coquillettes Barilla 500 g' }));
+  await good('article sans quantité (qty 0, unité vide)', 'courses', 'c7', Object.assign({}, co, { qty: 0, unit: '', product: '' }));
+  await bad('article : quantité négative', 'courses', 'c8', Object.assign({}, co, { qty: -3 }));
+  await bad('article : quantité énorme', 'courses', 'c9', Object.assign({}, co, { qty: 1e9 }));
+  await bad('article : quantité en texte', 'courses', 'c10', Object.assign({}, co, { qty: '3 kg' }));
+  await bad('article : produit habituel de 5000 caractères', 'courses', 'c11', Object.assign({}, co, { product: 'x'.repeat(5000) }));
+  await bad('article : unité de 50 caractères', 'courses', 'c12', Object.assign({}, co, { unit: 'x'.repeat(50) }));
+
+  // ----- commandes au drive (suivi : panier en cours, payée, reçue)
+  const cmd = { status: 'cart', startedAt: now, by: 'a', drive: 'E.Leclerc', count: 0 };
+  await good('commande : panier en cours', 'commandes', 'o1', cmd);
+  await good('commande payée', 'commandes', 'o2', Object.assign({}, cmd, { status: 'paid', paidAt: now, count: 14 }));
+  await good('commande reçue', 'commandes', 'o3', Object.assign({}, cmd, { status: 'received', receivedAt: now }));
+  await bad('commande : statut inconnu', 'commandes', 'o4', Object.assign({}, cmd, { status: 'livree' }));
+  await bad('commande : sans statut', 'commandes', 'o5', { startedAt: now });
+  await bad('commande : 5000 articles', 'commandes', 'o6', Object.assign({}, cmd, { count: 5000 }));
+  await bad('commande : champ inconnu (numéro de carte)', 'commandes', 'o7', Object.assign({}, cmd, { carte: '4970' }));
+  await bad('commande : profil inconnu', 'commandes', 'o8', Object.assign({}, cmd, { by: 'zzz' }));
 
   // ----- repas
   const me = { date: '2026-12-21', slot: 'midi', name: 'Omelette', items: ['œufs', 'beurre'], by: 'a', at: now };
   await good('repas', 'repas', '2026-12-21_midi', me);
   await good('repas avec recette et personnes', 'repas', '2026-12-21_soir', Object.assign({}, me, { slot: 'soir', recipe: 'omelette', pers: 4 }));
+  await good('repas dont les ingrédients ont été envoyés aux courses (shopAt)', 'repas', '2026-12-24_midi', Object.assign({}, me, { date: '2026-12-24', shopAt: now }));
+  await bad('repas : shopAt en texte', 'repas', '2026-12-25_midi', Object.assign({}, me, { date: '2026-12-25', shopAt: 'hier' }));
   await bad('repas : identifiant qui ne correspond pas à date_créneau', 'repas', 'n-importe-quoi', me);
   await bad('repas : créneau inconnu', 'repas', '2026-12-21_nuit', Object.assign({}, me, { slot: 'nuit' }));
   await bad('repas : 500 ingrédients', 'repas', '2026-12-22_midi', Object.assign({}, me, { date: '2026-12-22', items: Array.from({ length: 500 }, (_, i) => 'x' + i) }));
@@ -93,6 +113,8 @@ const t = async (nom, fn) => { try { await fn(); ok++; console.log('OK  ' + nom)
   await bad('réglages : objectif de 5000', 'settings', 'family', Object.assign({}, fam, { goal: 5000 }));
   await bad('réglages : 6 membres supplémentaires', 'settings', 'family', Object.assign({}, fam, { members: Array.from({ length: 6 }, (_, i) => ({ id: 'm' + i + 'xx', name: 'x', avatar: 'cat', on: true })) }));
   await bad('réglages : champ inconnu', 'settings', 'family', Object.assign({}, fam, { admin: true }));
+  await good('réglages avec plats favoris', 'settings', 'family', Object.assign({}, fam, { favs: [{ name: 'Lasagnes', items: ['Boeuf 500 g'], recipe: 'lasagnes' }] }));
+  await bad('réglages : 21 plats favoris', 'settings', 'family', Object.assign({}, fam, { favs: Array.from({ length: 21 }, (_, i) => ({ name: 'p' + i, items: [] })) }));
   await bad('réglages : document inconnu', 'settings', 'autre', { a: 1 });
   await good('codes personnels (création du foyer)', 'settings', 'codes', { admin: 'a', codes: { a: 'ABC234', b: 'DEF567', c: 'GHJ789' } });
   await bad('codes : champ inconnu', 'settings', 'codes', { admin: 'a', codes: {}, autre: 1 });

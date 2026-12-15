@@ -5,3 +5,9 @@
 - Fonctions : `cd functions && node --test`.
 
 Ces fichiers ne sont pas utilisés par l'application.
+
+# Tests repas, courses et commande guidée
+
+- `shop.unit.js` : Node seul, sans navigateur. Lecture d'un ingrédient, regroupement et addition des quantités (compatibles ou non), plat répété, copie d'une semaine, mémo du drive.
+- `shop.local.js` : navigateur (Playwright), mode local. Saisie « 2 gousses d'ail », anciennes données, ingrédients de la semaine regroupés, copie d'une semaine, plats favoris, rappel doux d'un plat répété, commande guidée complète (produit habituel, question sur l'article précédent, « pas trouvé », payée, reçue), mémo du drive.
+

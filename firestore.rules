@@ -61,13 +61,29 @@ service cloud.firestore {
         allow read, delete: if inHome();
         allow create, update: if inHome() && validCourse(request.resource.data);
         function validCourse(d) {
-          return d.keys().hasOnly(['name', 'aisle', 'done', 'archived', 'times', 'createdAt', 'by', 'doneAt', 'doneBy', 'ordered', 'orderedAt'])
+          return d.keys().hasOnly(['name', 'aisle', 'done', 'archived', 'times', 'createdAt', 'by', 'doneAt', 'doneBy', 'ordered', 'orderedAt', 'qty', 'unit', 'product'])
             && d.keys().hasAll(['name'])
             && text1(d.name, 100) && text(d.get('aisle', ''), 30)
             && d.get('done', false) is bool && d.get('archived', false) is bool && d.get('ordered', false) is bool
             && d.get('times', 0) is number && d.get('times', 0) >= 0 && d.get('times', 0) <= 9999
             && d.get('createdAt', 0) is number && d.get('doneAt', 0) is number && d.get('orderedAt', 0) is number
-            && memberOr(d.get('by', ''), '') && memberOr(d.get('doneBy', ''), '');
+            && memberOr(d.get('by', ''), '') && memberOr(d.get('doneBy', ''), '')
+            && d.get('qty', 0) is number && d.get('qty', 0) >= 0 && d.get('qty', 0) <= 100000
+            && text(d.get('unit', ''), 20) && text(d.get('product', ''), 100);
+        }
+      }
+
+      // Suivi d'une commande au drive : panier en cours -> payée -> reçue (aucun paiement ici, c'est une simple note pour la famille)
+      match /commandes/{id} {
+        allow read, delete: if inHome();
+        allow create, update: if inHome() && validOrder(request.resource.data);
+        function validOrder(d) {
+          return d.keys().hasOnly(['status', 'startedAt', 'paidAt', 'receivedAt', 'by', 'drive', 'count'])
+            && d.keys().hasAll(['status'])
+            && d.status in ['cart', 'paid', 'received']
+            && d.get('startedAt', 0) is number && d.get('paidAt', 0) is number && d.get('receivedAt', 0) is number
+            && memberOr(d.get('by', ''), '') && text(d.get('drive', ''), 40)
+            && d.get('count', 0) is number && d.get('count', 0) >= 0 && d.get('count', 0) <= 500;
         }
       }
 
@@ -75,14 +91,14 @@ service cloud.firestore {
         allow read, delete: if inHome();
         allow create, update: if inHome() && validMeal(request.resource.data) && id == request.resource.data.date + '_' + request.resource.data.slot;
         function validMeal(d) {
-          return d.keys().hasOnly(['date', 'slot', 'name', 'items', 'recipe', 'pers', 'by', 'at'])
+          return d.keys().hasOnly(['date', 'slot', 'name', 'items', 'recipe', 'pers', 'by', 'at', 'shopAt'])
             && d.keys().hasAll(['date', 'slot', 'name'])
             && dateOk(d.date) && d.slot in ['midi', 'soir']
             && text1(d.name, 100)
             && d.get('items', []) is list && d.get('items', []).size() <= 60
             && text(d.get('recipe', ''), 40)
             && d.get('pers', 4) is number && d.get('pers', 4) >= 1 && d.get('pers', 4) <= 30
-            && memberOr(d.get('by', ''), '') && d.get('at', 0) is number;
+            && memberOr(d.get('by', ''), '') && d.get('at', 0) is number && d.get('shopAt', 0) is number;
         }
       }
 
@@ -152,7 +168,7 @@ service cloud.firestore {
         allow read, delete: if inHome();
         allow create, update: if inHome() && ((id == 'family' && validFamily(request.resource.data)) || (id == 'codes' && validCodes(request.resource.data)));
         function validFamily(d) {
-          return d.keys().hasOnly(['names', 'daughterOn', 'goal', 'collReward', 'avatars', 'members', 'validation'])
+          return d.keys().hasOnly(['names', 'daughterOn', 'goal', 'collReward', 'avatars', 'members', 'validation', 'favs'])
             && d.get('names', {}) is map && d.get('names', {}).keys().hasOnly(['a', 'b', 'c'])
             && text(d.get('names', {}).get('a', ''), 24) && text(d.get('names', {}).get('b', ''), 24) && text(d.get('names', {}).get('c', ''), 24)
             && d.get('daughterOn', true) is bool
@@ -160,7 +176,8 @@ service cloud.firestore {
             && text(d.get('collReward', ''), 60)
             && d.get('avatars', {}) is map && d.get('avatars', {}).size() <= 8
             && d.get('members', []) is list && d.get('members', []).size() <= 5
-            && d.get('validation', {}) is map && d.get('validation', {}).size() <= 4;
+            && d.get('validation', {}) is map && d.get('validation', {}).size() <= 4
+            && d.get('favs', []) is list && d.get('favs', []).size() <= 20;
         }
         function validCodes(d) {
           return d.keys().hasOnly(['admin', 'codes'])
